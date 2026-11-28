@@ -236,6 +236,11 @@
         "path": "./themes/islands-dark-intellij-color-theme.json"
       },
       {
+        "label": "Islands Light (IntelliJ)",
+        "uiTheme": "vs",
+        "path": "./themes/islands-light-intellij-color-theme.json"
+      },
+      {
         "label": "Islands Dark (código VS Code)",
         "uiTheme": "vs-dark",
         "path": "./themes/islands-dark-vscode-code-color-theme.json"

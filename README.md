@@ -20,8 +20,8 @@ Un comando cambia en caliente entre esta vista y la normal de VS Code.
   y AI (Claude Code).
 - **Editor:** pestañas e indicador de problemas del archivo (arriba a la derecha) como IntelliJ.
 - **Barra de estado:** ruta `proyecto › carpeta › archivo › Clase › método`, posición `13:1` e indentación.
-- **Temas:** *Islands Dark (IntelliJ)*, con los colores de IntelliJ, e *Islands Dark (código VS Code)*,
-  con la interfaz de Islands y los colores de código de VS Code.
+- **Temas:** *Islands Dark (IntelliJ)* e *Islands Light (IntelliJ)*, con los colores de IntelliJ, e
+  *Islands Dark (código VS Code)*, con la interfaz de Islands y los colores de código de VS Code.
 
 Funciona mejor junto a otras extensiones del mismo autor, todas opcionales:
 [run-configurations](https://github.com/AngelMinga/run-config) (device, configuración, Run, Debug y Stop en

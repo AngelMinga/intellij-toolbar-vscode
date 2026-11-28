@@ -4,6 +4,9 @@
 
 Primera versión preparada para publicar.
 
+- **Tema Islands Light (IntelliJ)**: la versión clara, con los colores de Islands Light de IntelliJ 2026.3
+  (marco gris, islas blancas, palabras clave azules, strings verdes…). Se genera desde los archivos de
+  IntelliJ con `themes/build_islands_light.py`, traduciendo cada color del tema oscuro por su clave en IntelliJ.
 - **Activación guiada de la barra de título**: la primera vez ofrece activarla (instala Custom CSS and JS
   Loader si falta y lo configura). El script va empaquetado y se copia a una ruta fija, así que sigue
   funcionando al actualizar el plugin; si la versión nueva trae cambios, se reinyecta sola.
