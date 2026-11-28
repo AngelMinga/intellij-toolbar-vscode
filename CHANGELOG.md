@@ -10,6 +10,8 @@ Primera versión preparada para publicar.
 - **Quitar la barra de título**: comando (y ⚙ → *Quitar la barra de título*) que deja VS Code como de
   fábrica. Si el plugin se desinstala con la barra aún inyectada, a los 20 s VS Code vuelve a verse normal.
 - **Pestañas con los colores del tema activo**: funcionan con temas claros y oscuros, no solo con Islands.
+- **Temas claros**: los íconos de colores (Run, Debug, Hot Reload, ramas, ↑/↓) usan tonos más oscuros con
+  un tema claro; los de IntelliJ oscuro no llegaban al contraste mínimo sobre fondo claro.
 - Fuera de macOS, el aviso de reinicio pide cerrar y abrir VS Code en vez de cerrarlo sin volver a abrirlo.
 
 ## 0.16.x

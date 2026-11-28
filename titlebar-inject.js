@@ -98,14 +98,26 @@
     }
     .ijt-titlebar-host .ijt-name { font-weight: 600; }
 
+    /* ---- Colores de íconos (Run, Debug, Hot Reload, ramas…). Los de IntelliJ oscuro por defecto; con un tema
+       claro (VS Code pone .vs o .hc-light en el workbench) unos más oscuros, para que se lean sobre fondo claro
+       (contraste ≥ 4,5:1 sobre #F7F8FA; los oscuros no llegaban a 3:1). */
+    .monaco-workbench {
+      --ijt-green: #5fb865; --ijt-red-debug: #e0657a; --ijt-red: #e06c75; --ijt-yellow: #e5c07b;
+      --ijt-blue: #6ea6f7; --ijt-blue-strong: #4c9cf0; --ijt-orange: #e8954a;
+    }
+    .monaco-workbench:is(.vs, .hc-light) {
+      --ijt-green: #267A35; --ijt-red-debug: #D1364A; --ijt-red: #C9303C; --ijt-yellow: #8A6200;
+      --ijt-blue: #2F6FDB; --ijt-blue-strong: #2A64C8; --ijt-orange: #A85200;
+    }
+
     /* ---- lado derecho: device, configuración, run, debug… */
     .ijt-titlebar-host.ijt-right { margin-right: 6px; order: 0; }
     .ijt-right .statusbar-item { padding: 0 5px; }
     .ijt-right ${DEVICE_SEL} > a {
       display: block !important; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .ijt-right ${DEVICE_SEL} > a .codicon { vertical-align: -2px; margin-right: 4px; color: #6ea6f7; }
-    .ijt-right ${DEVICE_SEL} > a .codicon-warning { color: #e5c07b; }
+    .ijt-right ${DEVICE_SEL} > a .codicon { vertical-align: -2px; margin-right: 4px; color: var(--ijt-blue); }
+    .ijt-right ${DEVICE_SEL} > a .codicon-warning { color: var(--ijt-yellow); }
     .ijt-right .ijt-chev { font-size: 12px !important; opacity: .75; margin-left: 2px; }
     .ijt-right ${SELECTOR_SEL} { margin-left: 4px; }
     /* Una sola línea con "…" si el nombre no cabe; la flecha ⌄ va fuera del texto para que nunca se corte. */
@@ -127,12 +139,12 @@
       width: 26px; padding: 0 !important; justify-content: center;
     }
     .ijt-right [id$=".runConfigurations.run"] { margin-left: 4px; }
-    .ijt-right [id$=".runConfigurations.run"] .codicon { color: #5fb865 !important; }
-    .ijt-right [id$=".runConfigurations.debug"] .codicon { color: #e0657a !important; }
-    .ijt-right [id$=".runConfigurations.stop"] .codicon { color: #e06c75 !important; }
+    .ijt-right [id$=".runConfigurations.run"] .codicon { color: var(--ijt-green) !important; }
+    .ijt-right [id$=".runConfigurations.debug"] .codicon { color: var(--ijt-red-debug) !important; }
+    .ijt-right [id$=".runConfigurations.stop"] .codicon { color: var(--ijt-red) !important; }
     .ijt-right [id$=".ijt.reloadBtn"] { margin-left: 6px; }
-    .ijt-right [id$=".ijt.reloadBtn"] .codicon { color: #e5c07b !important; }
-    .ijt-right [id$=".ijt.restartBtn"] .codicon { color: #5fb865 !important; }
+    .ijt-right [id$=".ijt.reloadBtn"] .codicon { color: var(--ijt-yellow) !important; }
+    .ijt-right [id$=".ijt.restartBtn"] .codicon { color: var(--ijt-green) !important; }
     .ijt-right .statusbar-item .codicon { font-size: 15px !important; }
 
     /* ---- Buscador del centro (command center): se oculta; su función la cumple la lupa de la derecha
@@ -1184,16 +1196,16 @@
     .ijt-row .ijt-sp { flex: 1; }
     .ijt-row .ijt-desc { opacity: .6; font-size: 12px; }
     .ijt-row .ijt-sync { font-size: 12px; display: inline-flex; align-items: center; gap: 1px; }
-    .ijt-row .ijt-sync.behind { color: #e8954a; }
-    .ijt-row .ijt-sync.ahead { color: #5fb865; }
+    .ijt-row .ijt-sync.behind { color: var(--ijt-orange); }
+    .ijt-row .ijt-sync.ahead { color: var(--ijt-green); }
     .ijt-row .ijt-sync .codicon { font-size: 12px; }
     .ijt-row .ijt-more { opacity: .6; font-size: 12px; }
     .ijt-row.group { font-weight: 600; margin-top: 2px; }
     .ijt-sep { height: 1px; margin: 4px 6px; background: var(--vscode-menu-separatorBackground, rgba(128,128,128,.3)); }
     .ijt-empty { padding: 10px 12px; opacity: .7; }
-    .ijt-c-update { color: #4c9cf0; } .ijt-c-commit, .ijt-c-push { color: #5fb865; }
-    .ijt-c-add { color: #5fb865; } .ijt-c-star { color: #e5c07b; } .ijt-c-branch { color: #6ea6f7; }
-    .ijt-c-current { color: #5fb865; } .ijt-c-danger { color: #e06c75; }
+    .ijt-c-update { color: var(--ijt-blue-strong); } .ijt-c-commit, .ijt-c-push { color: var(--ijt-green); }
+    .ijt-c-add { color: var(--ijt-green); } .ijt-c-star { color: var(--ijt-yellow); } .ijt-c-branch { color: var(--ijt-blue); }
+    .ijt-c-current { color: var(--ijt-green); } .ijt-c-danger { color: var(--ijt-red); }
     .ijt-sub { min-width: 260px; max-width: 560px; padding: 4px; }
     .ijt-sub .ijt-row { height: 24px; padding: 0 10px; }
   `;
