@@ -83,7 +83,9 @@ aleatorio y un token secreto por sesión, para que la barra inyectada hable con 
 ## Desarrollo
 
 ```bash
-npx @vscode/vsce package --allow-star-activation   # genera intellij-toolbar-<versión>.vsix
+npm install
+npm test                 # tests (node --test + jsdom): barra inyectada, puente, activación guiada…
+npm run package          # genera intellij-toolbar-<versión>.vsix
 code --install-extension intellij-toolbar-<versión>.vsix --force
 ```
 

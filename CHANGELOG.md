@@ -4,6 +4,11 @@
 
 Primera versión preparada para publicar.
 
+- **Puente local más seguro**: solo acepta peticiones de la ventana de VS Code (origen
+  `vscode-file://vscode-app`, antes cualquiera), con Host `127.0.0.1:<puerto>` (contra DNS rebinding), token
+  comparado en tiempo constante y solo las acciones propias del puente.
+- **Tests y CI**: 32 tests con `node --test` y jsdom (barra inyectada, reinicios, menús, puente, activación
+  guiada, repintados) y GitHub Actions que los ejecuta y empaqueta el `.vsix` en cada push.
 - **Tema Islands Light (IntelliJ)**: la versión clara, con los colores de Islands Light de IntelliJ 2026.3
   (marco gris, islas blancas, palabras clave azules, strings verdes…). Se genera desde los archivos de
   IntelliJ con `themes/build_islands_light.py`, traduciendo cada color del tema oscuro por su clave en IntelliJ.

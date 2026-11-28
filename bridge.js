@@ -304,15 +304,49 @@ function readBody(req) {
   });
 }
 
+// ---- Quién puede llamar al puente. Solo la ventana de VS Code: la carga desde vscode-file://vscode-app, un
+// esquema registrado como estándar y seguro, así que su fetch lleva ese Origin. Una página web abierta en el
+// navegador lleva el suyo (y no puede quitarlo), así que no pasa aunque adivine el puerto.
+const ALLOWED_ORIGINS = new Set(['vscode-file://vscode-app']);
+
+function sameToken(given, token) {
+  if (typeof given !== 'string' || given.length !== token.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token));
+}
+
+/**
+ * Comprueba una petición. Origen: el de VS Code (o ninguno: no viene de una página web). Host: 127.0.0.1 con
+ * nuestro puerto (contra DNS rebinding: un dominio que resuelve a 127.0.0.1 llega con su propio Host).
+ * Token: el de la sesión (salvo en el preflight OPTIONS, que el navegador manda sin cabeceras propias).
+ * Devuelve { status } si hay que rechazarla, o { origin } si pasa.
+ */
+function authorize(req, token, port) {
+  const origin = req.headers.origin;
+  if (origin !== undefined && !ALLOWED_ORIGINS.has(origin)) return { status: 403, reason: `origen no permitido: ${origin}` };
+  if (req.headers.host !== `127.0.0.1:${port}`) return { status: 403, reason: `host no permitido: ${req.headers.host}` };
+  if (req.method !== 'OPTIONS' && !sameToken(req.headers['x-ijt-token'], token)) return { status: 403, reason: 'token' };
+  return { origin };
+}
+
 function start(ctx, branchItem) {
   const token = crypto.randomBytes(24).toString('hex');
+  let port;
   const server = http.createServer(async (req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'content-type, x-ijt-token');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    const auth = authorize(req, token, port);
+    if (auth.status) {
+      // Visible en Output → Extension Host: si VS Code cambiara su origen, aquí se vería por qué falla.
+      if (auth.reason !== 'token') console.warn(`[intellij-toolbar] puente: petición rechazada (${auth.reason})`);
+      res.writeHead(auth.status);
+      return res.end();
+    }
+    if (auth.origin) {
+      res.setHeader('Access-Control-Allow-Origin', auth.origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'content-type, x-ijt-token');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    }
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-    if (req.headers['x-ijt-token'] !== token) { res.writeHead(403); return res.end(); }
 
     const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     try {
@@ -323,7 +357,8 @@ function start(ctx, branchItem) {
       }
       if (req.method === 'POST' && req.url === '/action') {
         const body = await readBody(req);
-        const op = OPS[body.op];
+        // Solo las acciones propias de OPS (no "constructor", "toString"… heredadas de Object).
+        const op = typeof body.op === 'string' && Object.prototype.hasOwnProperty.call(OPS, body.op) ? OPS[body.op] : null;
         if (!op) return send(400, { error: `Acción desconocida: ${body.op}` });
         if (body.wait) {
           try { await op(body); return send(200, { ok: true }); }
@@ -341,7 +376,6 @@ function start(ctx, branchItem) {
   });
 
   server.on('error', e => console.error('[intellij-toolbar] bridge', e));
-  let port;
   // Con MultiGit instalado, el botón de rama abre su popup (los repos que detecta MultiGit, Smart Checkout,
   // Align…): sin "[ijt:puerto:token]" la barra inyectada no abre el popup propio y VS Code ejecuta el comando.
   const applyMode = () => {
@@ -380,4 +414,4 @@ function useMultiGit() {
   return MULTIGIT_IDS.some(id => vscode.extensions.getExtension(id));
 }
 
-module.exports = { start };
+module.exports = { start, authorize };

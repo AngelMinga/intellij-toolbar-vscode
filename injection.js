@@ -179,4 +179,4 @@ function register(ctx) {
   ctx.subscriptions.push({ dispose: () => clearTimeout(t) });
 }
 
-module.exports = { register, enable, disable };
+module.exports = { register, enable, disable, check };

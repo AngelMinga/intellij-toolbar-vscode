@@ -4,3 +4,7 @@ setup/**
 themes/*.py
 media/icon.svg
 **/.DS_Store
+test/**
+node_modules/**
+.github/**
+package-lock.json

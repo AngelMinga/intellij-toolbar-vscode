@@ -39,6 +39,10 @@
     "*"
   ],
   "main": "./extension.js",
+  "scripts": {
+    "test": "node --test --test-concurrency=4 \"test/*.test.js\"",
+    "package": "vsce package --allow-star-activation"
+  },
   "contributes": {
     "commands": [
       {
@@ -246,5 +250,9 @@
         "path": "./themes/islands-dark-vscode-code-color-theme.json"
       }
     ]
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.0",
+    "jsdom": "^24.1.0"
   }
 }
