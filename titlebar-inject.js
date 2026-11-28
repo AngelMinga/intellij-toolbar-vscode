@@ -363,6 +363,7 @@
       host = document.createElement('div');
       host.className = 'ijt-titlebar-host' + (side === 'right' ? ' ijt-right' : '');
       if (side === 'right') zone.prepend(host); else zone.appendChild(host);
+      wireToggle(host); // antes que los demás: si cierra, los demás no se enteran del click
       host.addEventListener('mousedown', armAnchor, true);
       if (side === 'left') host.addEventListener('click', onHostClick, true);
       host.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') armAnchor(e); }, true);
@@ -500,12 +501,49 @@
     return { left, right: left + r.width * k, top, bottom: top + r.height * kh, width: r.width * k, height: r.height * kh, k };
   }
 
+  // ---- Volver a pulsar el botón cierra su menú (como IntelliJ). Sin esto, el mousedown le quita el foco al
+  // QuickPick y VS Code lo cierra, pero el click vuelve a ejecutar el comando y lo abre otra vez en el mismo
+  // sitio: parecía que no se cerraba. Solo para el menú que abrió ESE botón; si el abierto es otro
+  // (p. ej. ⌘P o el de otro botón), el clic hace lo de siempre.
+  let toggling = null; // { id, widget } entre el mousedown y el click que cierran
+  function openFromItem(item) {
+    return placedWidget && placed && placed.from === item.id && isVisible(placedWidget) ? placedWidget : null;
+  }
+  function onToggleMouseDown(e) {
+    const item = e.target.closest && e.target.closest('.statusbar-item');
+    const widget = item && openFromItem(item);
+    toggling = widget ? { id: item.id, widget } : null;
+  }
+  function onToggleClick(e) {
+    const item = e.target.closest && e.target.closest('.statusbar-item');
+    const t = toggling;
+    toggling = null;
+    if (!item || !t || t.id !== item.id) return;
+    e.preventDefault();
+    e.stopImmediatePropagation(); // ni el comando del botón ni los demás listeners de este host
+    anchor = null;
+    closeQuickInput(t.widget);
+  }
+  // Normalmente ya se cerró al perder el foco; si es de los que no se cierran así, Escape.
+  function closeQuickInput(w) {
+    if (!w || !isVisible(w)) return;
+    const target = w.querySelector('input') || w;
+    const ev = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'keyCode', { get: () => 27 });
+    Object.defineProperty(ev, 'which', { get: () => 27 });
+    target.dispatchEvent(ev);
+  }
+  function wireToggle(host) {
+    host.addEventListener('mousedown', onToggleMouseDown, true);
+    host.addEventListener('click', onToggleClick, true);
+  }
+
   function armAnchor(e) {
     const item = e.target.closest && e.target.closest('.statusbar-item');
-    if (!item) return;
+    if (!item || toggling) return; // este clic cierra el menú: no hay nada que colocar
     const r = pageRect(item);
     const alignRight = !!item.closest('.ijt-right');
-    anchor = { left: Math.round(r.left), right: Math.round(r.right), alignRight, top: Math.round(r.bottom + 4), at: Date.now() };
+    anchor = { left: Math.round(r.left), right: Math.round(r.right), alignRight, top: Math.round(r.bottom + 4), at: Date.now(), from: item.id };
     dbgBudget = DEBUG ? 25 : 0;
     dbg('click', { item: item.id, rect: rectOf(item), page: { l: Math.round(r.left), r: Math.round(r.right), b: Math.round(r.bottom), k: +r.k.toFixed(3) }, alignRight, widgets: document.querySelectorAll('.quick-input-widget').length });
     pollForWidget();
@@ -517,7 +555,7 @@
     if (!item) return;
     const r = pageRect(item);
     anchor = { left: Math.round(r.left), right: Math.round(r.right), alignRight: !!item.closest('.ijt-right'),
-      top: Math.round(r.bottom + 4), at: Date.now() + (extraMs || 0) };
+      top: Math.round(r.bottom + 4), at: Date.now() + (extraMs || 0), from: item.id };
     pollForWidget();
   }
 
@@ -600,7 +638,7 @@
     // Un click reciente siempre manda, aunque el widget siga abierto: VS Code reutiliza el mismo
     // widget al pasar de un menú a otro sin ocultarlo.
     if (anchor && Date.now() - anchor.at < 2000) {
-      placed = { left: anchor.left, right: anchor.right, alignRight: anchor.alignRight, alignCenter: anchor.alignCenter, top: anchor.top };
+      placed = { left: anchor.left, right: anchor.right, alignRight: anchor.alignRight, alignCenter: anchor.alignCenter, top: anchor.top, from: anchor.from };
       placedWidget = w;
       anchor = null;
     }
@@ -776,6 +814,7 @@
     if (!host) {
       host = document.createElement('div');
       host.className = 'ijt-toolwindows ijt-tw-more';
+      wireToggle(host); // ⋮ More Tool Windows: volver a pulsarlo cierra su menú
       host.addEventListener('mousedown', anchorBeside, true);
       host.addEventListener('click', onPinClick, true);
       wireTips(host, 'right');
@@ -878,10 +917,10 @@
   // El menú del ⋮ se abre a la derecha del botón (como el popup de IntelliJ), no arriba al centro.
   function anchorBeside(e) {
     const item = e.target.closest && e.target.closest('.statusbar-item');
-    if (!item) return;
+    if (!item || toggling) return;
     const r = item.getBoundingClientRect();
     const left = Math.round(r.right + 6);
-    anchor = { left, right: left, alignRight: false, top: Math.round(r.top), at: Date.now() };
+    anchor = { left, right: left, alignRight: false, top: Math.round(r.top), at: Date.now(), from: item.id };
     pollForWidget();
   }
 
