@@ -370,15 +370,48 @@
     return host;
   }
 
-  // Caché sufijo de id → item de la barra de estado. `[id$=…]` recorre todo el documento, así que se
-  // busca solo si el elemento guardado ya no está en el DOM (VS Code lo recrea al ocultar/mostrar).
+  // Caché sufijo de id → item vivo de la barra de estado. Reglas, para que nada quede bloqueado cuando
+  // VS Code reconstruye una parte o se reinicia el host de extensiones:
+  //  - Uno en la barra de estado manda: es el que VS Code acaba de crear o volver a poner (hide()/show()
+  //    de una extensión crean un elemento NUEVO). Si el guardado era otro, ese quedó muerto: se quita.
+  //  - El guardado fuera del documento pero aún dentro de su contenedor (p. ej. la barra de título o el
+  //    grupo de editores donde estaba se destruyeron) sigue vivo para VS Code: se recoloca.
+  //  - Fuera del documento y sin padre: VS Code lo quitó (container.remove()).
+  // La barra de estado es pequeña; el documento entero solo se recorre si no hay nada guardado.
   const itemCache = new Map();
   function findItem(suffix) {
+    const sel = `.statusbar-item[id$=".${suffix}"]`;
+    const bar = document.querySelector('.part.statusbar');
+    const fresh = bar && bar.querySelector(sel);
     const cached = itemCache.get(suffix);
-    if (cached && cached.isConnected) return cached;
-    const el = document.querySelector(`.statusbar-item[id$=".${suffix}"]`);
+    if (fresh) {
+      if (cached && cached !== fresh) dropDead(cached);
+      itemCache.set(suffix, fresh);
+      return fresh;
+    }
+    if (cached && (cached.isConnected || cached.parentNode)) return cached;
+    const el = document.querySelector(sel);
     if (el) itemCache.set(suffix, el); else itemCache.delete(suffix);
     return el;
+  }
+  // Quita un item muerto de lo nuestro (nunca de la barra de estado de VS Code).
+  function dropDead(el) {
+    if (el.parentElement && !el.parentElement.closest('.part.statusbar')) el.remove();
+  }
+
+  // Items muertos que siguen en lo nuestro: al hacer un refresco completo VS Code vacía la barra de estado
+  // (borrando nuestros marcadores de origen) y vuelve a meter SOLO los items vivos. Uno que sigue en la
+  // barra de título o en una columna y cuyo marcador ya no existe no es de nadie: un botón que no responde.
+  const OUR_ITEMS = '.ijt-titlebar-host > .statusbar-item, .ijt-toolwindows > .statusbar-item, .ijt-inspections-host > .statusbar-item';
+  function sweepDead() {
+    if (!document.querySelector('.part.statusbar')) return;
+    for (const el of document.querySelectorAll(OUR_ITEMS)) {
+      const o = origin.get(el);
+      if (o && !o.ph.isConnected) {
+        el.remove();
+        for (const [k, v] of itemCache) if (v === el) itemCache.delete(k);
+      }
+    }
   }
 
   // ---- Lugar original de los items movidos. VS Code añade un item nuevo a la barra de estado con
@@ -634,6 +667,7 @@
     if (detectMode() === 'vscode') { teardown(); return; }
     torn = false;
     ensureStyle();
+    sweepDead();
     const host = ensureHost('left');
     if (host) {
       for (const el of placeItems(host, LEFT_IDS)) {
@@ -792,10 +826,12 @@
   // Ventana fijada ya abierta (panel o barra derecha): el click la cierra, como en IntelliJ.
   function onPinClick(e) {
     const item = e.target.closest && e.target.closest('.statusbar-item');
-    if (!item || !item.classList.contains('ijt-active') || !currentBridge()) return;
+    if (!item || !item.classList.contains('ijt-active')) return;
+    const op = auxTitle().startsWith(item.getAttribute('aria-label') || '\u0000') ? 'closeAuxiliaryBar' : 'closePanel';
+    if (!canClose(op)) return;
     e.preventDefault();
     e.stopPropagation();
-    sendBridgeOp(auxTitle().startsWith(item.getAttribute('aria-label') || '\u0000') ? 'closeAuxiliaryBar' : 'closePanel');
+    sendBridgeOp(op);
   }
 
   // Clic derecho sobre una fijada (item propio o ícono nativo vuelto a mostrar) → "Remove from Sidebar".
@@ -965,12 +1001,28 @@
     e.stopPropagation();
   }
 
-  // Pide una acción al puente y, al terminar, refresca qué ventana de herramientas está activa.
-  function sendBridgeOp(op) {
-    callBridge('POST', '/action', { op })
-      .then(() => setTimeout(() => { refreshToolWindows(); refreshRightStripe(); }, 150))
-      .catch(() => {});
+  // Botones nativos de VS Code que hacen lo mismo que las ops de cierre: se usan si el puente no responde
+  // (host de extensiones caído, reiniciándose o colgado), para que el clic nunca quede sin efecto.
+  const NATIVE_CLOSE = {
+    closePanel: '.part.panel > .title .action-label:is([aria-label^="Hide Panel"], .codicon-panel-close)',
+    closeAuxiliaryBar: '.part.auxiliarybar > .title .action-label:is([aria-label^="Hide Secondary Side Bar"], .codicon-close)'
+  };
+  const BRIDGE_CLOSE_TIMEOUT_MS = 1500;
+  function nativeClose(op) {
+    const btn = NATIVE_CLOSE[op] && document.querySelector(NATIVE_CLOSE[op]);
+    if (btn) btn.click();
+    return !!btn;
   }
+
+  // Cierra una ventana de herramientas: por el puente y, si falla o tarda, con el botón nativo.
+  function sendBridgeOp(op) {
+    const after = () => setTimeout(() => { refreshToolWindows(); refreshRightStripe(); }, 150);
+    callBridge('POST', '/action', { op }, BRIDGE_CLOSE_TIMEOUT_MS)
+      .catch(() => { nativeClose(op); })
+      .then(after);
+  }
+  // ¿Se puede cerrar al pulsar? Con el puente o, si no está publicado, con el botón nativo.
+  const canClose = op => !!currentBridge() || !!(NATIVE_CLOSE[op] && document.querySelector(NATIVE_CLOSE[op]));
 
   // "Explorer" → "Project" en el título de la barra lateral (y lo mismo en la auxiliar). VS Code reescribe
   // el título al cambiar de vista; esa mutación vuelve a llamar a sync() y se renombra otra vez.
@@ -1015,7 +1067,7 @@
   function onToolWindowClick(e) {
     const item = e.target.closest && e.target.closest('.statusbar-item');
     if (!item || !item.classList.contains('ijt-active')) return;
-    if (!currentBridge()) return; // sin puente: que el comando normal haga lo suyo
+    if (!canClose('closePanel')) return; // sin forma de cerrar: que el comando normal haga lo suyo
     e.preventDefault();
     e.stopPropagation();
     sendBridgeOp('closePanel');
@@ -1116,13 +1168,22 @@
 
   // Única llamada HTTP al puente (bridge.js). El puerto y el token se leen del botón de rama en cada
   // llamada (cambian si se reinicia el host de extensiones); POP.info solo como respaldo.
-  async function callBridge(method, path, body) {
+  // `timeoutMs`: para acciones que tienen alternativa si la extensión no responde (host colgado o
+  // reiniciándose), en vez de esperar indefinidamente.
+  async function callBridge(method, path, body, timeoutMs) {
     const info = currentBridge() || POP.info;
     if (!info) throw new Error('Sin conexión con la extensión');
-    const r = await fetch(`http://127.0.0.1:${info.port}${path}`, {
-      method, headers: { 'x-ijt-token': info.token, 'content-type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined
-    });
+    const ctrl = timeoutMs ? new AbortController() : null;
+    const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
+    let r;
+    try {
+      r = await fetch(`http://127.0.0.1:${info.port}${path}`, {
+        method, headers: { 'x-ijt-token': info.token, 'content-type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined, signal: ctrl ? ctrl.signal : undefined
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     const json = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(json.error || `HTTP ${r.status}`);
     return json;
