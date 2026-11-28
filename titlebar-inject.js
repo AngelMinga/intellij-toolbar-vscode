@@ -292,6 +292,10 @@
     .ijt-inspections-host .codicon-info { color: var(--vscode-editorInfo-foreground) !important; }
     .ijt-inspections-host .codicon-check { color: var(--vscode-testing-iconPassed, #73c991) !important; }
 
+    /* Botón "cambiar de vista": en esta vista está en ⚙ → Cambiar a la vista normal. En la normal (sin este
+       <style>) queda visible en la barra de estado para volver. */
+    .monaco-workbench .part.statusbar .statusbar-item[id$=".ijt.mode"] { display: none !important; }
+
     /* El selector de device de la extensión Dart queda duplicado con el de la barra superior: se oculta abajo. */
     .monaco-workbench .part.statusbar .statusbar-item[id$=".dartStatusFlutterDevice"] { display: none !important; }
 
@@ -377,11 +381,57 @@
     return el;
   }
 
+  // ---- Lugar original de los items movidos. VS Code añade un item nuevo a la barra de estado con
+  // `contenedor.insertBefore(nuevo, vecino.container)`; si el vecino es uno de los que se movieron a la
+  // barra de título, el navegador lanza NotFoundError y el item nuevo no aparece nunca (se ve en el
+  // exthost.log como "Failed to execute 'insertBefore'"). Al mover un item se deja en su sitio un
+  // marcador oculto, y insertBefore usa ese marcador cuando el vecino ya no está en el contenedor.
+  const origin = new WeakMap(); // item movido → { ph: marcador, parent: contenedor original }
+  function markOrigin(el) {
+    const parent = el.parentElement;
+    if (!parent || !parent.closest('.part.statusbar')) return; // ya está fuera (o nunca estuvo)
+    // VS Code lo devolvió a la barra (al ocultarlo y mostrarlo): el marcador anterior sobra.
+    const prev = origin.get(el);
+    if (prev) prev.ph.remove();
+    const ph = document.createElement('span');
+    ph.className = 'ijt-ph';
+    ph.hidden = true;
+    parent.insertBefore(ph, el);
+    origin.set(el, { ph, parent });
+  }
+  const nativeInsertBefore = Node.prototype.insertBefore;
+  if (!nativeInsertBefore.__ijt) {
+    const patched = function (node, ref) {
+      // Camino rápido: el caso normal (ref nulo o hijo de este nodo) no hace nada más.
+      if (ref && ref.parentNode !== this && ref.nodeType === 1 && ref.classList.contains('statusbar-item')) {
+        const o = origin.get(ref);
+        if (o && o.ph.parentNode === this) return nativeInsertBefore.call(this, node, o.ph);
+        return this.appendChild(node);
+      }
+      return nativeInsertBefore.call(this, node, ref);
+    };
+    patched.__ijt = true;
+    Node.prototype.insertBefore = patched;
+  }
+
+  // Devuelve un item movido a su sitio de la barra de estado (vista normal).
+  function restoreItem(el) {
+    const o = origin.get(el);
+    el.classList.remove('ijt-active', 'ijt-dup');
+    el.querySelectorAll(':scope > .ijt-chev, .ijt-badge').forEach(n => n.remove());
+    if (o && o.ph.isConnected) { o.ph.replaceWith(el); return; }
+    if (o && o.parent.isConnected) { o.parent.appendChild(el); return; }
+    el.remove(); // sin sitio conocido: VS Code lo vuelve a poner al actualizarlo
+  }
+
   // Coloca en el host los items presentes, en el orden de `ids`.
   function placeItems(host, ids) {
     const present = ids.map(findItem).filter(Boolean);
     present.forEach((el, idx) => {
-      if (host.children[idx] !== el) host.insertBefore(el, host.children[idx] || null);
+      if (host.children[idx] !== el) {
+        markOrigin(el);
+        host.insertBefore(el, host.children[idx] || null);
+      }
     });
     return present;
   }
@@ -546,7 +596,43 @@
     requestAnimationFrame(tick);
   }
 
+  // ---- Vista (intellij | vscode). La publica la extensión en el aria-label del item "ijt.mode"; mientras
+  // el host de extensiones arranca (o se reinicia) ese item no existe y vale la última vista conocida,
+  // guardada en localStorage: así no hay parpadeo entre vistas al abrir la ventana.
+  const MODE_KEY = 'ijt.layoutMode';
+  let mode = 'intellij';
+  try { if (localStorage.getItem(MODE_KEY) === 'vscode') mode = 'vscode'; } catch { /* sin storage */ }
+  function detectMode() {
+    const it = findItem('ijt.mode');
+    const m = it && /\[ijt-mode:(intellij|vscode)\]/.exec(it.getAttribute('aria-label') || '');
+    if (m && m[1] !== mode) {
+      mode = m[1];
+      try { localStorage.setItem(MODE_KEY, mode); } catch { /* sin storage */ }
+    }
+    return mode;
+  }
+
+  // Vista normal: se quita todo lo puesto por este script y VS Code queda como de fábrica.
+  let torn = false;
+  function teardown() {
+    if (torn) return;
+    torn = true;
+    closePopup(); closeCtx(); hideTip();
+    document.querySelectorAll('.ijt-titlebar-host .statusbar-item, .ijt-toolwindows .statusbar-item, .ijt-inspections-host .statusbar-item')
+      .forEach(restoreItem);
+    document.querySelectorAll('.ijt-titlebar-host, .ijt-toolwindows, #ijt-rightstripe, .ijt-inspections-host, #ijt-tooltip, ' +
+      '#ijt-titlebar-style, #ijt-activity-hidden, #ijt-popup-style, .ijt-ph').forEach(n => n.remove());
+    releaseRightStripe();
+    restoreTitles();
+    document.querySelectorAll('.quick-input-widget').forEach(clearPlacement);
+    anchor = placed = placedWidget = null;
+    itemCache.clear();
+    lastPinsLabel = null;
+  }
+
   function sync() {
+    if (detectMode() === 'vscode') { teardown(); return; }
+    torn = false;
     ensureStyle();
     const host = ensureHost('left');
     if (host) {
@@ -799,6 +885,7 @@
   // VS Code calcula su diseño con window.innerWidth: se le informa RIGHT_STRIPE_W px menos (y se fuerza un
   // relayout) para que deje libre la franja de la derecha, en vez de taparle el borde del editor.
   let stripeReserved = false;
+  let ownInnerWidth; // descriptor propio original de window.innerWidth (o undefined si no había)
   function reserveRightStripe() {
     if (stripeReserved) return;
     const own = Object.getOwnPropertyDescriptor(window, 'innerWidth');
@@ -806,7 +893,16 @@
     const d = (own && own.get) ? own : proto;
     if (!d || !d.get) return;
     stripeReserved = true;
+    ownInnerWidth = own;
     Object.defineProperty(window, 'innerWidth', { configurable: true, get() { return d.get.call(window) - RIGHT_STRIPE_W; } });
+    window.dispatchEvent(new Event('resize'));
+  }
+  // Vista normal: VS Code vuelve a usar todo el ancho.
+  function releaseRightStripe() {
+    if (!stripeReserved) return;
+    stripeReserved = false;
+    if (ownInnerWidth) Object.defineProperty(window, 'innerWidth', ownInnerWidth);
+    else delete window.innerWidth;
     window.dispatchEvent(new Event('resize'));
   }
 
@@ -882,8 +978,22 @@
     for (const h of document.querySelectorAll('.part.sidebar > .title .title-label h2, .part.auxiliarybar > .title .title-label h2')) {
       const t = h.textContent || '';
       for (const from in TITLE_RENAMES) {
-        if (t === from || t.startsWith(from + ':')) { h.textContent = TITLE_RENAMES[from] + t.slice(from.length); break; }
+        if (t === from || t.startsWith(from + ':')) {
+          const to = TITLE_RENAMES[from] + t.slice(from.length);
+          h.textContent = to;
+          h.dataset.ijtOrig = t;
+          h.dataset.ijtRen = to;
+          break;
+        }
       }
+    }
+  }
+  // Vista normal: los títulos renombrados vuelven a su texto (si VS Code no los reescribió ya).
+  function restoreTitles() {
+    for (const h of document.querySelectorAll('h2[data-ijt-orig]')) {
+      if (h.textContent === h.dataset.ijtRen) h.textContent = h.dataset.ijtOrig;
+      delete h.dataset.ijtOrig;
+      delete h.dataset.ijtRen;
     }
   }
 
@@ -898,7 +1008,7 @@
       host.className = 'ijt-inspections-host';
       container.appendChild(host);
     }
-    if (item.parentElement !== host) host.appendChild(item);
+    if (item.parentElement !== host) { markOrigin(item); host.appendChild(item); }
   }
 
   // Click sobre la ventana ya abierta: cerrar el panel (como IntelliJ). Si no, el comando normal la abre.
@@ -1417,7 +1527,12 @@
   // y árboles (explorador, SCM… se re-renderizan al hacer scroll), las barras de scroll (cambian de clase al
   // aparecer/desvanecerse), los hovers, la lista del quick pick y nuestro propio menú de ramas no mueven nada
   // de lo nuestro: si todas las mutaciones vienen de ahí, no se re-sincroniza.
-  const NOISY = '.monaco-editor, .xterm, .monaco-list-rows, .scrollbar, .monaco-hover, .quick-input-list, .ijt-pop, .ijt-sub, #ijt-tooltip, #ijt-ctx';
+  // Tampoco lo de dentro de un item de la barra de estado: su texto cambia a cada paso (posición "13:1" al
+  // mover el cursor, recuento de inspecciones, device…) y las clases que se le ponen (ijt-active) son
+  // nuestras. Que aparezca o desaparezca un item sí cuenta (la mutación es de su contenedor). Excepciones:
+  // el proyecto (hay que repintar su insignia) y el item de la vista.
+  const NOISY = '.monaco-editor, .xterm, .monaco-list-rows, .scrollbar, .monaco-hover, .quick-input-list, .ijt-pop, .ijt-sub, ' +
+    '#ijt-tooltip, #ijt-ctx, .statusbar-item:not([id$=".ijt.project"]):not([id$=".ijt.mode"])';
   function onBodyMutations(records) {
     for (const r of records) {
       const t = r.target;

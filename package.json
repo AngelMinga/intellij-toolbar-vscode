@@ -2,7 +2,7 @@
   "name": "intellij-toolbar",
   "displayName": "IntelliJ Toolbar",
   "description": "Barra estilo IntelliJ: proyectos recientes, menú de ramas, device Flutter, configuración, Run y Debug.",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "publisher": "angelminga",
   "license": "MIT",
   "repository": {
@@ -21,6 +21,12 @@
   "main": "./extension.js",
   "contributes": {
     "commands": [
+      {
+        "command": "ijt.toggleLayout",
+        "title": "Cambiar vista: IntelliJ ↔ VS Code normal",
+        "category": "IntelliJ Toolbar",
+        "icon": "$(layout)"
+      },
       {
         "command": "ijt.projects",
         "title": "Proyectos recientes",
@@ -129,6 +135,20 @@
     "configuration": {
       "title": "IntelliJ Toolbar",
       "properties": {
+        "intellijToolbar.layout": {
+          "type": "string",
+          "enum": [
+            "intellij",
+            "vscode"
+          ],
+          "enumDescriptions": [
+            "Vista estilo IntelliJ IDEA: barra de título con proyecto, rama y Run; columnas de ventanas; islas.",
+            "Vista normal de VS Code (sin los cambios de la barra inyectada). Un botón en la barra de estado vuelve a la vista IntelliJ."
+          ],
+          "default": "intellij",
+          "scope": "application",
+          "description": "Vista de la ventana. Se cambia en caliente con el comando «Cambiar vista: IntelliJ ↔ VS Code normal» (o ⚙ → Cambiar a la vista normal)."
+        },
         "intellijToolbar.autoEnableInjection": {
           "type": "boolean",
           "default": true,

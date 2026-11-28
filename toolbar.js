@@ -218,6 +218,7 @@ async function settingsMenu() {
     { label: '$(zoom-in) Zoom In', cmd: 'workbench.action.zoomIn' },
     { label: '$(zoom-out) Zoom Out', cmd: 'workbench.action.zoomOut' },
     { label: 'IntelliJ Toolbar', kind: S },
+    { label: '$(layout) Cambiar a la vista normal de VS Code', description: 'vuelve con el botón de la barra de estado', cmd: 'ijt.toggleLayout' },
     { label: '$(refresh) Reload Custom CSS and JS', description: 'tras editar titlebar-inject.js', cmd: 'extension.updateCustomCSS' },
     { label: '$(account) Profiles…', cmd: 'workbench.profiles.actions.manageProfiles' },
     { label: '$(cloud-download) Check for Updates…', cmd: 'update.checkForUpdate' }

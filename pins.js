@@ -101,6 +101,7 @@ function visiblePins() {
 }
 
 function render() {
+  if (!moreItem) return; // vista normal: no hay columna que pintar
   const pins = visiblePins();
   const keep = new Set(pins.filter(p => !p.native).map(p => p.key));
   for (const [key, it] of pinItems) {
@@ -180,19 +181,24 @@ function menu() {
   qp.show();
 }
 
-function register(context) {
+// El estado (fijadas) va en el contexto de la extensión; los items, en el ámbito de la vista IntelliJ
+// (`register`), que se desecha al pasar a la vista normal. El menú funciona en las dos.
+function init(context) {
   ctx = context;
+}
+
+function register(scope) {
   moreItem = vscode.window.createStatusBarItem('ijt.tw.more', vscode.StatusBarAlignment.Left, 8);
   moreItem.name = `IntelliJ Toolbar: ${MORE_LABEL}`;
   moreItem.text = '$(ellipsis)';
   moreItem.tooltip = MORE_LABEL;
   moreItem.command = 'ijt.moreToolWindows';
   moreItem.show();
-  ctx.subscriptions.push(moreItem, vscode.commands.registerCommand('ijt.moreToolWindows', menu),
+  scope.subscriptions.push(moreItem,
     vscode.extensions.onDidChange(() => { extCache = null; render(); }), {
-    dispose: () => { pinItems.forEach(it => it.dispose()); pinItems.clear(); }
+    dispose: () => { pinItems.forEach(it => it.dispose()); pinItems.clear(); moreItem = null; }
   });
   render();
 }
 
-module.exports = { register, unpin };
+module.exports = { init, register, unpin, menu };

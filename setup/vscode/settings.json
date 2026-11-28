@@ -157,6 +157,15 @@
     "editor.stickyScroll.enabled": true,
     // Estilo IntelliJ: guardar solo al cambiar de ventana o de archivo (el hot reload de Flutter sigue siendo con ⌘S)
     "files.autoSave": "onFocusChange",
+    // Carpetas generadas (Flutter, Gradle, CocoaPods): sin vigilar. Un build escribe miles de archivos y
+    // cada evento llega al host de extensiones (vscode.git, Java, Dart…); era la causa de sus caídas.
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/.dart_tool/**": true,
+        "**/ios/Pods/**": true,
+        "**/android/.gradle/**": true,
+        "**/.gradle/**": true
+    },
     // Estilo IntelliJ: cada archivo abierto queda en una pestaña fija (sin pestaña "preview")
     "workbench.editor.enablePreview": false,
     // Estilo IntelliJ: máximo 10 pestañas; al pasarse se cierra la menos usada (las modificadas no se cierran)
