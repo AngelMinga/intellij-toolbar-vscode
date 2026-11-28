@@ -1,5 +1,6 @@
 *.vsix
 setup/**
-titlebar-inject.js
 .gitignore
 themes/*.py
+media/icon.svg
+**/.DS_Store

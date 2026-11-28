@@ -191,14 +191,21 @@
     }
     .monaco-workbench .part.editor .tabs-container > .tab.active > .tab-fill::before,
     .monaco-workbench .part.editor .tabs-container > .tab.active > .tab-fill::after { display: none !important; }
+    /* Colores del tema activo (tab.activeBackground / tab.unfocusedActiveBackground): con los temas Islands
+       dan #233558 y #26282C; con cualquier otro, claro u oscuro, los suyos. Los bordes no tienen color de
+       tema: se derivan del de foco, y con los temas Islands son los de IntelliJ. */
     .monaco-workbench .part.editor .tabs-container > .tab.active > .tab-fill {
       /* arriba 4px: libra el borde de ${ISLAND_GAP}px de la isla del editor */
       position: absolute !important; inset: 4px 2px 2px !important; border-radius: 6px !important;
-      background: #26282C !important; box-shadow: inset 0 0 0 1px #40434A !important;
+      background: var(--vscode-tab-unfocusedActiveBackground, var(--vscode-tab-activeBackground)) !important;
+      box-shadow: inset 0 0 0 1px var(--vscode-widget-border, rgba(128,128,128,.35)) !important;
     }
     .monaco-workbench .part.editor .editor-group-container.active .tabs-container > .tab.active > .tab-fill {
-      background: #233558 !important; box-shadow: inset 0 0 0 1px #2E4D89 !important;
+      background: var(--vscode-tab-activeBackground) !important;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 60%, transparent) !important;
     }
+    .monaco-workbench[class*="islands-dark"] .part.editor .tabs-container > .tab.active > .tab-fill { box-shadow: inset 0 0 0 1px #40434A !important; }
+    .monaco-workbench[class*="islands-dark"] .part.editor .editor-group-container.active .tabs-container > .tab.active > .tab-fill { box-shadow: inset 0 0 0 1px #2E4D89 !important; }
     .monaco-workbench .part.editor .tabs-container > .tab { border-right: none !important; }
     .monaco-workbench .part.editor .tabs-container > .tab > .tab-divider { display: none !important; }
 
@@ -673,9 +680,16 @@
   const MODE_KEY = 'ijt.layoutMode';
   let mode = 'intellij';
   try { if (localStorage.getItem(MODE_KEY) === 'vscode') mode = 'vscode'; } catch { /* sin storage */ }
+  // Sin la extensión (desinstalada o deshabilitada, pero con este script aún inyectado en VS Code) no hay
+  // item de vista nunca: pasado este tiempo sin verlo, VS Code queda como de fábrica (no se persiste; si el
+  // item aparece, la vista vuelve). El host de extensiones tarda ~1–2 s en crearlo al arrancar.
+  const NO_EXTENSION_MS = 20000;
+  let modeSeenAt = Date.now();
   function detectMode() {
     const it = findItem('ijt.mode');
-    const m = it && /\[ijt-mode:(intellij|vscode)\]/.exec(it.getAttribute('aria-label') || '');
+    if (!it) return Date.now() - modeSeenAt > NO_EXTENSION_MS ? 'vscode' : mode;
+    modeSeenAt = Date.now();
+    const m = /\[ijt-mode:(intellij|vscode)\]/.exec(it.getAttribute('aria-label') || '');
     if (m && m[1] !== mode) {
       mode = m[1];
       try { localStorage.setItem(MODE_KEY, mode); } catch { /* sin storage */ }

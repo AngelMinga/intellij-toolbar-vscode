@@ -1,10 +1,19 @@
 {
   "name": "intellij-toolbar",
   "displayName": "IntelliJ Toolbar",
-  "description": "Barra estilo IntelliJ: proyectos recientes, menú de ramas, device Flutter, configuración, Run y Debug.",
-  "version": "0.16.5",
+  "description": "Interfaz estilo IntelliJ IDEA para VS Code: barra de título con proyecto, rama y Run; columnas de ventanas de herramientas; islas; temas Islands Dark. Cambia entre vista IntelliJ y normal.",
+  "version": "0.17.0",
   "publisher": "angelminga",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1E1F22",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/AngelMinga/intellij-toolbar-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/AngelMinga/intellij-toolbar-vscode/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/AngelMinga/intellij-toolbar-vscode.git"
@@ -13,7 +22,18 @@
     "vscode": "^1.85.0"
   },
   "categories": [
+    "Themes",
     "Other"
+  ],
+  "keywords": [
+    "intellij",
+    "jetbrains",
+    "idea",
+    "toolbar",
+    "titlebar",
+    "islands",
+    "flutter",
+    "git branches"
   ],
   "activationEvents": [
     "*"
@@ -26,6 +46,18 @@
         "title": "Cambiar vista: IntelliJ ↔ VS Code normal",
         "category": "IntelliJ Toolbar",
         "icon": "$(layout)"
+      },
+      {
+        "command": "ijt.disableInjection",
+        "title": "Quitar la barra de título (dejar VS Code como de fábrica)",
+        "category": "IntelliJ Toolbar",
+        "icon": "$(close)"
+      },
+      {
+        "command": "ijt.enableInjection",
+        "title": "Activar la barra de título estilo IntelliJ",
+        "category": "IntelliJ Toolbar",
+        "icon": "$(check)"
       },
       {
         "command": "ijt.projects",
@@ -152,7 +184,7 @@
         "intellijToolbar.autoEnableInjection": {
           "type": "boolean",
           "default": true,
-          "description": "Reactivar automáticamente la barra de título (Custom CSS and JS) cuando falta: en una instalación nueva o tras actualizar VS Code."
+          "description": "Ofrecer activar la barra de título la primera vez, actualizarla al actualizar el plugin y reactivarla sola tras cada actualización de VS Code (que borra la inyección)."
         },
         "intellijToolbar.showBranch": {
           "type": "boolean",

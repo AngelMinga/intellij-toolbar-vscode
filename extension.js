@@ -75,6 +75,9 @@ function makeScope(ctx) {
   return {
     globalState: ctx.globalState,
     workspaceState: ctx.workspaceState,
+    extension: ctx.extension,
+    extensionPath: ctx.extensionPath,
+    globalStorageUri: ctx.globalStorageUri,
     // Lo que llegue después de desecharlo (p. ej. un .then tardío) se desecha en el acto.
     subscriptions: { push: (...ds) => { if (dead) ds.forEach(disposeOne); else subs.push(...ds); return subs.length; } },
     dispose() { dead = true; subs.splice(0).reverse().forEach(disposeOne); }
@@ -146,6 +149,8 @@ function activate(ctx) {
 
   const reg = (id, fn) => ctx.subscriptions.push(vscode.commands.registerCommand(id, fn));
   reg('ijt.toggleLayout', toggleLayout);
+  reg('ijt.enableInjection', () => injection.enable(ctx));
+  reg('ijt.disableInjection', () => injection.disable());
   reg('ijt.moreToolWindows', () => pins.menu());
   reg('ijt.more', () => toolbar.moreMenu());
   reg('ijt.settings', () => toolbar.settingsMenu());

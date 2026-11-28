@@ -1,36 +1,95 @@
 # IntelliJ Toolbar para VS Code
 
-Barra superior de VS Code al estilo IntelliJ IDEA (macOS):
+La interfaz de IntelliJ IDEA (New UI, 2024+) en VS Code: barra de título con proyecto, rama y Run;
+columnas de ventanas de herramientas; editor, barra lateral y panel como "islas"; y los temas Islands Dark.
+Un comando cambia en caliente entre esta vista y la normal de VS Code.
 
-- **Izquierda:** proyecto (`FA fintech_app ⌄`, proyectos recientes) y rama (`⎇ rama ⌄`), con un menú de ramas propio: carpetas plegables en *Recent / Local / Remote* y un submenú a un lado por rama (Checkout, New Branch from, Rebase, Merge, Compare, Pull, Delete…).
-  Con varios repositorios abiertos, las operaciones de rama (Checkout, New Branch, Merge, Rebase, Pull, Delete, Update Project) se aplican en todos los que tengan la rama, como IntelliJ (`intellijToolbar.syncBranchOperations`).
-  Si tienes instalada la extensión **MultiGit**, el botón de rama abre su popup de ramas (todos los repositorios que detecta MultiGit, *Smart Checkout* cuando hay cambios locales, *Align*…); se desactiva con `intellijToolbar.useMultiGitBranchPopup`.
-- **Derecha:** device, configuración, Run, Debug y Stop (de la extensión [run-configurations](https://github.com/AngelMinga/run-config)), más Hot Reload, Hot Restart, `⋮` (DevTools, Get Packages, Clean…) una lupa 🔍 que abre el buscador de VS Code (Go to File, comandos, texto…) y un ⚙ con Settings, Keymap, Plugins y Theme. El buscador del centro de la barra se oculta.
-- **Abajo a la izquierda:** columna de ventanas de herramientas (Run, Terminal, Output, Problems, TODO, Git) al pie de la barra de actividad; la abierta queda resaltada y un clic sobre ella cierra el panel.
-- **Derecha (columna):** Notifications, Running Devices (PhonePane), Flutter Inspector y AI (Claude Code), en una franja vertical como la de IntelliJ.
-- **Editor:** indicador de problemas del archivo arriba a la derecha (errores, warnings o ✓); clic → Problems.
-- **Tema "Islands Dark (IntelliJ)":** colores del editor y de la interfaz extraídos de IntelliJ IDEA (esquema Islands Dark), con resaltado semántico para Dart.
-- **Tema "Islands Dark (código VS Code)":** la misma interfaz de Islands, con los colores de código por defecto de VS Code (se genera con `themes/build_vscode_code_variant.py`).
-- Los menús se abren **debajo del botón** pulsado, también con `window.zoomLevel` distinto de 0.
+## Qué incluye
 
-## Cómo funciona
+- **Barra de título, izquierda:** proyecto (proyectos recientes, abrir en esta ventana o en otra) y rama,
+  con un menú de ramas como el de IntelliJ: *Recent / Local / Remote* en carpetas plegables y un submenú por
+  rama (Checkout, New Branch from, Rebase, Merge, Compare, Pull, Delete…). Con varios repositorios abiertos,
+  las operaciones se aplican en todos los que tengan la rama (`intellijToolbar.syncBranchOperations`).
+- **Barra de título, derecha:** Hot Reload y Hot Restart (Flutter, durante una sesión de debug), `⋮` (DevTools,
+  Get Packages, Clean, Edit Configurations…), una lupa que abre el buscador de VS Code y un ⚙ con Settings,
+  Keymap, Plugins, Theme y Zoom.
+- **Columna izquierda:** Project, Commit, Structure y Bookmarks arriba; Run, Terminal, Output, Problems, TODO
+  y Git abajo. La ventana abierta queda resaltada y volver a pulsarla la cierra. `⋯` (*More Tool Windows*)
+  abre el resto y las deja fijadas en la columna (clic derecho → *Remove from Sidebar*).
+- **Columna derecha:** Notifications y, si están instaladas, Running Devices (PhonePane), Flutter Inspector
+  y AI (Claude Code).
+- **Editor:** pestañas e indicador de problemas del archivo (arriba a la derecha) como IntelliJ.
+- **Barra de estado:** ruta `proyecto › carpeta › archivo › Clase › método`, posición `13:1` e indentación.
+- **Temas:** *Islands Dark (IntelliJ)*, con los colores de IntelliJ, e *Islands Dark (código VS Code)*,
+  con la interfaz de Islands y los colores de código de VS Code.
 
-La API de extensiones de VS Code no permite poner botones en la barra de título, así que hay dos piezas:
+Funciona mejor junto a otras extensiones del mismo autor, todas opcionales:
+[run-configurations](https://github.com/AngelMinga/run-config) (device, configuración, Run, Debug y Stop en
+la barra de título) y MultiGit (el botón de rama abre su popup; se desactiva con
+`intellijToolbar.useMultiGitBranchPopup`).
 
-| Pieza | Qué hace |
-|---|---|
-| Extensión (`extension.js`, `menus.js`, `toolbar.js`, `bridge.js`) | Crea los botones (como items de la barra de estado), los menús y un puente HTTP local (`127.0.0.1`, puerto aleatorio y token) para el menú de ramas. |
-| `titlebar-inject.js` + [Custom CSS and JS Loader](https://marketplace.visualstudio.com/items?itemName=be5invis.vscode-custom-css) | Mueve esos botones a la barra de título, dibuja el menú de ramas y coloca los menús bajo su botón. |
+## Activar la barra de título
 
-Sin la inyección todo funciona igual, pero con los botones en la barra inferior.
+La API de extensiones de VS Code no permite poner botones en la barra de título ni cambiar el aspecto de la
+ventana. Por eso la extensión crea sus botones en la barra de estado, y un script los mueve a su sitio. Ese
+script se carga con [Custom CSS and JS Loader](https://marketplace.visualstudio.com/items?itemName=be5invis.vscode-custom-css).
 
-## Instalación
+1. Instala IntelliJ Toolbar.
+2. A los pocos segundos pregunta **¿activar la barra de título estilo IntelliJ?** → *Activar*. Instala el
+   loader si falta y lo configura. (También: `Cmd/Ctrl+Shift+P` → **IntelliJ Toolbar: Activar la barra de título**.)
+3. Reinicia VS Code (cerrar y abrir; *Reload Window* no basta).
+
+Al ser una modificación de VS Code, este muestra *"Your Code installation appears to be corrupt"*: es por la
+inyección, elige *Don't Show Again*. Cada actualización de VS Code borra la inyección: la extensión la
+reactiva sola y pide reiniciar.
+
+Sin la barra activada, todo funciona igual, pero con los botones en la barra de estado.
+
+## Cambiar de vista o quitarla
+
+- **IntelliJ Toolbar: Cambiar vista** (o ⚙ → *Cambiar a la vista normal de VS Code*): vuelve a la ventana normal
+  al instante, sin reiniciar. Para regresar, el botón *IntelliJ* de la barra de estado. Cada vista recuerda su tema.
+- **IntelliJ Toolbar: Quitar la barra de título** (o ⚙ → *Quitar la barra de título*): deshace la inyección.
+  Hazlo antes de desinstalar el plugin. Si lo desinstalas sin quitarla, la ventana vuelve a verse normal a los
+  20 segundos y puedes quitarla después con *Disable Custom CSS and JS* del loader.
+
+## Ajustes
+
+| Ajuste | Por defecto | Qué hace |
+| --- | --- | --- |
+| `intellijToolbar.layout` | `intellij` | Vista: `intellij` o `vscode` (normal). |
+| `intellijToolbar.autoEnableInjection` | `true` | Ofrecer activar la barra, actualizarla y reactivarla tras actualizar VS Code. |
+| `intellijToolbar.syncBranchOperations` | `true` | Operaciones de rama en todos los repositorios abiertos. |
+| `intellijToolbar.useMultiGitBranchPopup` | `true` | Con MultiGit instalado, el botón de rama abre su popup. |
+| `intellijToolbar.showBranch` / `showDevice` | `true` | Botones de rama y device en la barra del editor. |
+| `intellijToolbar.editorTitleButtons` | `false` | Botones también en la barra del editor (sin la barra de título). |
+
+## Limitaciones
+
+- Pensado para **macOS** (botones de ventana a la izquierda). En Windows y Linux funciona, con algún detalle
+  visual distinto, y el reinicio tras activar la barra es manual.
+- La barra reconoce partes de VS Code por su nombre en **inglés** (Explorer, Terminal, Hide Panel…). Con VS Code
+  en otro idioma, el orden de la columna, los títulos renombrados y el resaltado de la ventana abierta pueden no
+  aplicarse.
+- Depende de la estructura interna de VS Code: una versión nueva puede romper algún detalle hasta que se actualice
+  el plugin. Probado con VS Code 1.148.
+- Si VS Code está instalado sin permiso de escritura (p. ej. snap en Linux), el loader no puede inyectar la barra.
+
+## Privacidad
+
+No envía datos a ningún sitio. El menú de ramas usa un servidor HTTP local solo en `127.0.0.1`, con un puerto
+aleatorio y un token secreto por sesión, para que la barra inyectada hable con la extensión.
+
+## Desarrollo
 
 ```bash
-npx @vscode/vsce package          # genera intellij-toolbar-<versión>.vsix
-./setup/setup.sh                  # instalación completa (o --basico, --settings, --desinstalar)
+npx @vscode/vsce package --allow-star-activation   # genera intellij-toolbar-<versión>.vsix
+code --install-extension intellij-toolbar-<versión>.vsix --force
 ```
 
-Luego en VS Code: `Cmd+Shift+P` → **Enable Custom CSS and JS** y reiniciar con `Cmd+Q`. Tras cada actualización de VS Code hay que repetir ese paso.
+`setup/` contiene la configuración personal del autor (ajustes, atajos y extensiones) y un script que la instala
+entera: [setup/SETUP.md](setup/SETUP.md).
 
-Guía completa, opciones del script y problemas frecuentes: [setup/SETUP.md](setup/SETUP.md).
+## Licencia
+
+MIT
