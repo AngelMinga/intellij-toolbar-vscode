@@ -142,15 +142,16 @@ function register(ctx) {
 
   const sessions = new Set();
 
+  // ⋮, lupa y ⚙ siempre visibles: se muestran una vez. Hot Reload/Restart, con updateItem: cada show(),
+  // hide() o tooltip repinta el botón aunque no cambie, y las sesiones de debug van y vienen a menudo.
+  more.show();
+  search.show();
+  settings.show();
   const refreshButtons = () => {
     const running = sessions.size > 0;
     const dartRunning = [...sessions].some(isDartSession);
-    more.show();
-    search.show();
-    settings.show();
-    dartRunning ? reload.show() : reload.hide();
-    running ? restart.show() : restart.hide();
-    restart.tooltip = dartRunning ? 'Hot Restart' : 'Restart';
+    updateItem(reload, { visible: dartRunning });
+    updateItem(restart, { visible: running, tooltip: dartRunning ? 'Hot Restart' : 'Restart' });
   };
 
   for (const s of [vscode.debug.activeDebugSession].filter(Boolean)) sessions.add(s);

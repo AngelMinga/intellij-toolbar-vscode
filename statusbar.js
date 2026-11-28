@@ -10,6 +10,7 @@ const { updateItem } = require('./menus');
 const { Left: L, Right: R } = vscode.StatusBarAlignment;
 const SEP = ' › ';
 const MAX_DIRS = 4; // carpetas visibles antes del archivo; las de más arriba se resumen en "…"
+const SYMBOL_EDIT_DELAY = 1200; // pausa al escribir antes de volver a pedir los símbolos
 
 function register(ctx) {
   const mk = (id, name, align, prio, command, tooltip) => {
@@ -28,13 +29,14 @@ function register(ctx) {
   // ---- Ruta: carpetas y archivo (cambian al cambiar de editor) + símbolo bajo el cursor (con debounce).
   let navDir = '';   // carpeta del archivo relativa al proyecto, para el clic
   let filePart = ''; // texto de la ruta sin el símbolo
+  let navKey = '';   // uri del archivo mostrado en la ruta
   let symbolTimer;
   // Símbolos por documento y versión: el proveedor solo se consulta si el archivo cambió.
   const symCache = new Map(); // uri → { version, symbols }
 
   const refreshPath = () => {
     const ed = vscode.window.activeTextEditor;
-    if (!ed || ed.document.uri.scheme === 'output') { updateItem(nav, { visible: false }); filePart = ''; return; }
+    if (!ed || ed.document.uri.scheme === 'output') { updateItem(nav, { visible: false }); filePart = ''; navKey = ''; return; }
     const uri = ed.document.uri;
     const folder = vscode.workspace.getWorkspaceFolder(uri);
     const rel = folder ? path.relative(folder.uri.fsPath, uri.fsPath) : (uri.scheme === 'untitled' ? uri.path : path.basename(uri.fsPath));
@@ -43,7 +45,14 @@ function register(ctx) {
     navDir = parts.join('/');
     const dirs = parts.length > MAX_DIRS ? ['…', ...parts.slice(-MAX_DIRS)] : parts;
     filePart = [folder ? folder.name : null, ...dirs, file].filter(Boolean).join(SEP);
-    updateItem(nav, { text: filePart, tooltip: [folder ? folder.name : '', rel].filter(Boolean).join(path.sep) });
+    // Mismo archivo que antes (volver a su pestaña, otro grupo): se deja la ruta con su símbolo; si se
+    // pusiera la ruta sola, el símbolo desaparecería y volvería al instante (dos repintados, parpadeo).
+    const key = uri.toString();
+    const sameFile = key === navKey;
+    navKey = key;
+    updateItem(nav, sameFile
+      ? { tooltip: [folder ? folder.name : '', rel].filter(Boolean).join(path.sep) }
+      : { text: filePart, tooltip: [folder ? folder.name : '', rel].filter(Boolean).join(path.sep) });
     scheduleSymbol(0);
     // Recién abierto (o al arrancar VS Code) el proveedor de símbolos puede no estar listo: segundo intento.
     clearTimeout(retryTimer);
@@ -124,7 +133,10 @@ function register(ctx) {
       if (e.textEditor !== vscode.window.activeTextEditor) return;
       clearTimeout(posTimer);
       posTimer = setTimeout(refreshPosition, 50);
-      scheduleSymbol(250);
+      // Solo moverse: los símbolos están en caché, 250 ms. Escribiendo (el documento cambió): cada consulta
+      // va al servidor de lenguaje, así que se espera a una pausa de verdad en vez de preguntar en cada una.
+      const c = symCache.get(e.textEditor.document.uri.toString());
+      scheduleSymbol(c && c.version === e.textEditor.document.version ? 250 : SYMBOL_EDIT_DELAY);
     }),
     vscode.window.onDidChangeTextEditorOptions(e => { if (e.textEditor === vscode.window.activeTextEditor) refreshIndent(); }),
     vscode.workspace.onDidCloseTextDocument(doc => symCache.delete(doc.uri.toString())),
