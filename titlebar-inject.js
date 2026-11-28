@@ -1110,7 +1110,9 @@
     return m ? { port: m[1], token: m[2] } : null;
   }
 
-  function currentBridge() { return bridgeInfo(findItem('ijt.branchMenu')); }
+  // El puente se publica en el ⋮ (siempre presente). El botón de rama lo lleva solo cuando abre el menú
+  // de ramas propio (sin MultiGit): onHostClick mira el del botón para decidir qué menú abrir.
+  function currentBridge() { return bridgeInfo(findItem(MORE_TW.id)) || bridgeInfo(findItem('ijt.branchMenu')); }
 
   // Única llamada HTTP al puente (bridge.js). El puerto y el token se leen del botón de rama en cada
   // llamada (cambian si se reinicia el host de extensiones); POP.info solo como respaldo.

@@ -355,13 +355,15 @@ function start(ctx, branchItem) {
     branchItem.tooltip = 'Ramas y acciones Git';
     if (port) branchItem.accessibilityInformation = { label: `Ramas y acciones Git [ijt:${port}:${token}]`, role: 'button' };
   };
+  const pins = require('./pins');
   server.listen(0, '127.0.0.1', () => {
     ({ port } = server.address());
     applyMode();
+    pins.setBridgeTag(`[ijt:${port}:${token}]`);
   });
   applyMode();
   ctx.subscriptions.push(
-    { dispose: () => server.close() },
+    { dispose: () => { server.close(); pins.setBridgeTag(''); } },
     vscode.extensions.onDidChange(applyMode),
     vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('intellijToolbar.useMultiGitBranchPopup')) applyMode(); }),
   );

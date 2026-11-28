@@ -120,7 +120,16 @@ function render() {
   });
   const natives = pins.filter(p => p.native).map(p => `${p.key}=${p.native}`).join('|');
   const items = pins.filter(p => !p.native).map(p => p.key).join('|');
-  moreItem.accessibilityInformation = { label: `${MORE_LABEL} [ijt-pins:${natives};${items}]`, role: 'button' };
+  moreItem.accessibilityInformation = { label: `${MORE_LABEL} [ijt-pins:${natives};${items}]${bridgeTag}`, role: 'button' };
+}
+
+// Puerto y token del puente (bridge.js), "[ijt:<puerto>:<token>]". Van en el ⋮ y no en el botón de rama
+// porque este no los lleva cuando abre el popup de MultiGit, y sin puente titlebar-inject.js no puede
+// cerrar la ventana de herramientas abierta al volver a pulsarla.
+let bridgeTag = '';
+function setBridgeTag(tag) {
+  bridgeTag = tag ? ` ${tag}` : '';
+  render();
 }
 
 async function run(cmd) {
@@ -201,4 +210,4 @@ function register(scope) {
   render();
 }
 
-module.exports = { init, register, unpin, menu };
+module.exports = { init, register, unpin, menu, setBridgeTag };
