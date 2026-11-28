@@ -96,8 +96,12 @@ async function unpin(key) {
 // Fijadas que se pueden mostrar: las de una extensión desinstalada o deshabilitada se guardan, pero no se
 // muestran (su comando fallaría); vuelven solas si la extensión vuelve.
 function visiblePins() {
+  const pins = getPins();
+  // El catálogo de extensiones (lee el package.nls.json de cada una) solo hace falta si hay alguna fijada:
+  // así la activación, que ocurre al arrancar VS Code, no toca el disco.
+  if (!pins.some(p => p.key.startsWith('ext.'))) return pins;
   const ext = new Set(extensionEntries().map(e => e.key));
-  return getPins().filter(p => !p.key.startsWith('ext.') || ext.has(p.key));
+  return pins.filter(p => !p.key.startsWith('ext.') || ext.has(p.key));
 }
 
 function render() {
