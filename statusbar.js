@@ -4,6 +4,8 @@
 // Los items equivalentes de VS Code (Ln/Col, Tab Size, lenguaje) los oculta titlebar-inject.js; sin la
 // inyección quedan los dos, sin perder nada.
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const path = require('path');
 const { updateItem } = require('./menus');
 
@@ -22,9 +24,9 @@ function register(ctx) {
     return it;
   };
   // Prioridades: VS Code usa 100.5 para Ln/Col y 100.4 para la indentación; estas quedan en su lugar.
-  const nav = mk('ijt.navPath', 'Ruta de navegación', L, 10000, 'ijt.navPathOpen', 'Archivos de esta carpeta');
-  const pos = mk('ijt.position', 'Posición', R, 100.55, 'workbench.action.gotoLine', 'Ir a línea:columna (⌘L)');
-  const indent = mk('ijt.indent', 'Indentación', R, 100.45, 'changeEditorIndentation', 'Indentación del archivo');
+  const nav = mk('ijt.navPath', t('Navigation Path'), L, 10000, 'ijt.navPathOpen', t('Files in this folder'));
+  const pos = mk('ijt.position', t('Position'), R, 100.55, 'workbench.action.gotoLine', t('Go to Line:Column (⌘L)'));
+  const indent = mk('ijt.indent', t('Indentation'), R, 100.45, 'changeEditorIndentation', t('File indentation'));
 
   // ---- Ruta: carpetas y archivo (cambian al cambiar de editor) + símbolo bajo el cursor (con debounce).
   let navDir = '';   // carpeta del archivo relativa al proyecto, para el clic

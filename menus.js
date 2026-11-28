@@ -1,5 +1,7 @@
 // Menús estilo IntelliJ: proyectos recientes y ramas Git.
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
@@ -29,7 +31,7 @@ function initials(name) {
 
 function runCmd(cmd, ...args) {
   return Promise.resolve(vscode.commands.executeCommand(cmd, ...args)).catch(err =>
-    vscode.window.showErrorMessage(`No se pudo ejecutar ${cmd}: ${err && err.message ? err.message : err}`));
+    vscode.window.showErrorMessage(t('Could not run {0}: {1}', cmd, err && err.message ? err.message : String(err))));
 }
 
 // ---------------------------------------------------------------- Proyectos
@@ -58,13 +60,13 @@ async function pickProject() {
       description: uri.scheme === 'file' ? tilde(uri.fsPath) : uri.toString(),
       uri,
       isWorkspace: !w.folderUri,
-      buttons: [{ iconPath: new vscode.ThemeIcon('window'), tooltip: 'Abrir en esta ventana' }]
+      buttons: [{ iconPath: new vscode.ThemeIcon('window'), tooltip: t('Open in this window') }]
     });
   }
 
   const qp = vscode.window.createQuickPick();
   qp.items = items;
-  qp.placeholder = 'Proyectos (Enter: nueva ventana · botón ▢: esta ventana)';
+  qp.placeholder = t('Projects (Enter: new window · ▢ button: this window)');
   qp.matchOnDescription = true;
   const open = (item, sameWindow) => {
     qp.hide();
@@ -168,7 +170,7 @@ function branchIcon(name, isCurrent) {
 async function pickBranch() {
   const api = await gitApiAsync();
   const repo = currentRepo(api);
-  if (!repo) return vscode.window.showWarningMessage('No hay un repositorio Git abierto.');
+  if (!repo) return vscode.window.showWarningMessage(t('No Git repository is open.'));
   const root = repo.rootUri.fsPath;
   const head = repo.state.HEAD && repo.state.HEAD.name;
 
@@ -233,9 +235,9 @@ async function pickBranch() {
 
 async function newBranch(repo, from) {
   const name = await vscode.window.showInputBox({
-    prompt: from ? `Nueva rama desde '${from}'` : 'Nueva rama desde la actual',
+    prompt: from ? t("New branch from '{0}'", from) : t('New branch from the current one'),
     placeHolder: 'feature/mi-rama',
-    validateInput: v => /^[^\s~^:?*[\\]+$/.test(v || '') ? undefined : 'Nombre de rama inválido'
+    validateInput: v => /^[^\s~^:?*[\\]+$/.test(v || '') ? undefined : t('Invalid branch name')
   });
   if (!name) return;
   try { await repo.createBranch(name, true, from); }
@@ -261,7 +263,7 @@ async function branchActions(repo, ref, isRemote, head, localNames) {
     actions.push({ label: '', kind: SEP });
     actions.push({
       label: '$(trash) Delete', run: async () => {
-        const ok = await vscode.window.showWarningMessage(`¿Eliminar la rama local '${ref}'?`, { modal: true }, 'Eliminar');
+        const ok = await vscode.window.showWarningMessage(t("Delete the local branch '{0}'?", ref), { modal: true }, t('Delete'));
         if (ok) await repo.deleteBranch(ref, false);
       }
     });
@@ -295,14 +297,14 @@ function updateItem(item, { text, tooltip, visible = true }) {
 
 function registerStatus(ctx) {
   const project = vscode.window.createStatusBarItem('ijt.project', vscode.StatusBarAlignment.Left, 10002);
-  project.name = 'IntelliJ Toolbar: Proyecto';
+  project.name = t('IntelliJ Toolbar: Project');
   project.command = 'ijt.projects';
-  project.tooltip = 'Proyectos recientes';
+  project.tooltip = t('Recent Projects');
 
   const branch = vscode.window.createStatusBarItem('ijt.branchMenu', vscode.StatusBarAlignment.Left, 10001);
-  branch.name = 'IntelliJ Toolbar: Rama';
+  branch.name = t('IntelliJ Toolbar: Branch');
   branch.command = 'ijt.branch';
-  branch.tooltip = 'Ramas y acciones Git';
+  branch.tooltip = t('Git Branches and Actions');
 
   const refreshProject = () => {
     const name = vscode.workspace.name || (vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0] && vscode.workspace.workspaceFolders[0].name);

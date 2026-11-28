@@ -7,6 +7,8 @@
 //  - "Quitar la barra de título" deshace todo.
 // Se puede apagar con "intellijToolbar.autoEnableInjection": false.
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -67,14 +69,14 @@ function restartVSCode() {
 }
 
 async function askRestart(text) {
-  const btn = isMac ? 'Reiniciar VS Code' : 'Cerrar VS Code';
-  const extra = isMac ? '' : ' Ciérralo y vuelve a abrirlo.';
-  if ((await vscode.window.showInformationMessage(text + extra, btn, 'Más tarde')) === btn) restartVSCode();
+  const btn = isMac ? t('Restart VS Code') : t('Close VS Code');
+  const extra = isMac ? '' : ' ' + t('Close it and open it again.');
+  if ((await vscode.window.showInformationMessage(text + extra, btn, t('Later'))) === btn) restartVSCode();
 }
 
 const permissionHint = () => isMac
-  ? 'Si macOS lo bloqueó, activa Visual Studio Code en Ajustes del Sistema → Privacidad y seguridad → Gestión de apps y reintenta.'
-  : 'VS Code necesita permiso de escritura en su carpeta de instalación (en Linux, p. ej. instalado con snap, puede no ser posible).';
+  ? t('If macOS blocked it, enable Visual Studio Code in System Settings → Privacy & Security → App Management and try again.')
+  : t('VS Code needs write access to its installation folder (on Linux, e.g. when installed with snap, it may not be possible).');
 
 /** Espera a que una extensión recién instalada esté disponible. */
 function waitForExtension(id, ms) {
@@ -92,7 +94,7 @@ async function enable(ctx) {
   if (!vscode.extensions.getExtension(LOADER_ID)) {
     await vscode.commands.executeCommand('workbench.extensions.installExtension', LOADER_ID);
     if (!(await waitForExtension(LOADER_ID, 30000))) {
-      vscode.window.showWarningMessage('IntelliJ Toolbar: no se pudo instalar Custom CSS and JS Loader. Instálalo desde Extensiones y vuelve a ejecutar «Activar la barra de título».');
+      vscode.window.showWarningMessage(t('IntelliJ Toolbar: could not install Custom CSS and JS Loader. Install it from Extensions and run "Enable the IntelliJ-style title bar" again.'));
       return;
     }
   }
@@ -105,10 +107,9 @@ async function enable(ctx) {
   await vscode.commands.executeCommand('extension.installCustomCSS');
   const html = workbenchHtml();
   if (html && injected(html)) {
-    await askRestart('IntelliJ Toolbar: barra de título activada. Reinicia VS Code para verla. ' +
-      'Si aparece "installation appears to be corrupt", es por la inyección: elige "Don\'t Show Again".');
+    await askRestart(t('IntelliJ Toolbar: title bar enabled. Restart VS Code to see it. If "installation appears to be corrupt" shows up, it is caused by the injection: choose "Don\'t Show Again".'));
   } else {
-    vscode.window.showWarningMessage('IntelliJ Toolbar: no se pudo inyectar la barra de título. ' + permissionHint());
+    vscode.window.showWarningMessage(t('IntelliJ Toolbar: could not inject the title bar.') + ' ' + permissionHint());
   }
 }
 
@@ -121,7 +122,7 @@ async function disable() {
   }
   if (!vscode.extensions.getExtension(LOADER_ID)) return;
   await vscode.commands.executeCommand(rest.length ? 'extension.updateCustomCSS' : 'extension.uninstallCustomCSS');
-  await askRestart('IntelliJ Toolbar: barra de título quitada. Reinicia VS Code para ver la ventana normal.');
+  await askRestart(t('IntelliJ Toolbar: title bar removed. Restart VS Code to see the standard window.'));
 }
 
 async function check(ctx) {
@@ -135,11 +136,10 @@ async function check(ctx) {
     if (asked === 'never' || asked === version) return;
     await ctx.globalState.update(ONBOARD_KEY, version);
     const btn = await vscode.window.showInformationMessage(
-      'IntelliJ Toolbar: ¿activar la barra de título estilo IntelliJ (proyecto, rama, Run, columnas de ventanas)? ' +
-      'Usa la extensión Custom CSS and JS Loader, que inyecta un script en VS Code (se puede quitar cuando quieras).',
-      'Activar', 'Ahora no', 'No volver a preguntar');
-    if (btn === 'Activar') await enable(ctx);
-    else if (btn === 'No volver a preguntar') await ctx.globalState.update(ONBOARD_KEY, 'never');
+      t('IntelliJ Toolbar: enable the IntelliJ-style title bar (project, branch, Run, tool window bars)? It uses the Custom CSS and JS Loader extension, which injects a script into VS Code (you can remove it at any time).'),
+      t('Enable'), t('Not Now'), t("Don't Ask Again"));
+    if (btn === t('Enable')) await enable(ctx);
+    else if (btn === t("Don't Ask Again")) await ctx.globalState.update(ONBOARD_KEY, 'never');
     return;
   }
   if (!vscode.extensions.getExtension(LOADER_ID)) return;
@@ -150,7 +150,7 @@ async function check(ctx) {
   // otra ruta, p. ej. el repositorio de desarrollo, esa copia no se usa y no se toca nada.)
   if (ours === stableUrl(ctx) && syncStableCopy(ctx) && injected(html)) {
     await vscode.commands.executeCommand('extension.updateCustomCSS');
-    await askRestart('IntelliJ Toolbar se actualizó. Reinicia VS Code para usar la nueva barra de título.');
+    await askRestart(t('IntelliJ Toolbar was updated. Restart VS Code to use the new title bar.'));
     return;
   }
 
@@ -160,16 +160,15 @@ async function check(ctx) {
   // no se insiste en cada arranque: se ofrece reintentar.
   if (ctx.globalState.get(TRIED_KEY) === vscode.version) {
     const btn = await vscode.window.showWarningMessage(
-      'IntelliJ Toolbar: la barra de título no está inyectada. ' + permissionHint(), 'Reintentar');
-    if (btn !== 'Reintentar') return;
+      t('IntelliJ Toolbar: the title bar is not injected.') + ' ' + permissionHint(), t('Retry'));
+    if (btn !== t('Retry')) return;
   }
   await ctx.globalState.update(TRIED_KEY, vscode.version);
   await vscode.commands.executeCommand('extension.installCustomCSS');
   if (injected(html)) {
-    await askRestart('IntelliJ Toolbar reactivó la barra de título (Custom CSS and JS). Reinicia VS Code para verla. ' +
-      'Si aparece "installation appears to be corrupt", elige "Don\'t Show Again".');
+    await askRestart(t('IntelliJ Toolbar re-enabled the title bar (Custom CSS and JS). Restart VS Code to see it. If "installation appears to be corrupt" shows up, choose "Don\'t Show Again".'));
   } else {
-    vscode.window.showWarningMessage('IntelliJ Toolbar: no se pudo reactivar la barra de título. ' + permissionHint());
+    vscode.window.showWarningMessage(t('IntelliJ Toolbar: could not re-enable the title bar.') + ' ' + permissionHint());
   }
 }
 

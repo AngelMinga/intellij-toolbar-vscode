@@ -1,7 +1,7 @@
 {
   "name": "intellij-toolbar",
   "displayName": "IntelliJ Toolbar",
-  "description": "Interfaz estilo IntelliJ IDEA para VS Code: barra de título con proyecto, rama y Run; columnas de ventanas de herramientas; islas; temas Islands Dark. Cambia entre vista IntelliJ y normal.",
+  "description": "%extension.description%",
   "version": "0.17.0",
   "publisher": "angelminga",
   "license": "MIT",
@@ -41,46 +41,48 @@
   "main": "./extension.js",
   "scripts": {
     "test": "node --test --test-concurrency=4 \"test/*.test.js\"",
-    "package": "vsce package --allow-star-activation"
+    "package": "vsce package --allow-star-activation",
+    "check:readme": "node scripts/check-readme-images.js",
+    "publish": "node scripts/check-readme-images.js && vsce publish --allow-star-activation"
   },
   "contributes": {
     "commands": [
       {
         "command": "ijt.toggleLayout",
-        "title": "Cambiar vista: IntelliJ ↔ VS Code normal",
+        "title": "%command.toggleLayout%",
         "category": "IntelliJ Toolbar",
         "icon": "$(layout)"
       },
       {
         "command": "ijt.disableInjection",
-        "title": "Quitar la barra de título (dejar VS Code como de fábrica)",
+        "title": "%command.disableInjection%",
         "category": "IntelliJ Toolbar",
         "icon": "$(close)"
       },
       {
         "command": "ijt.enableInjection",
-        "title": "Activar la barra de título estilo IntelliJ",
+        "title": "%command.enableInjection%",
         "category": "IntelliJ Toolbar",
         "icon": "$(check)"
       },
       {
         "command": "ijt.projects",
-        "title": "Proyectos recientes",
+        "title": "%command.projects%",
         "icon": "$(folder-library)"
       },
       {
         "command": "ijt.branch",
-        "title": "Ramas y acciones Git",
+        "title": "%command.branch%",
         "icon": "$(git-branch)"
       },
       {
         "command": "ijt.device",
-        "title": "Seleccionar device",
+        "title": "%command.device%",
         "icon": "$(device-mobile)"
       },
       {
         "command": "ijt.config",
-        "title": "Seleccionar configuración",
+        "title": "%command.config%",
         "icon": "$(settings-gear)"
       },
       {
@@ -110,17 +112,17 @@
       },
       {
         "command": "ijt.more",
-        "title": "Más acciones (Flutter / Run)",
+        "title": "%command.more%",
         "icon": "$(kebab-vertical)"
       },
       {
         "command": "ijt.moreToolWindows",
-        "title": "More Tool Windows (IntelliJ Toolbar)",
+        "title": "%command.moreToolWindows%",
         "icon": "$(ellipsis)"
       },
       {
         "command": "ijt.settings",
-        "title": "Ajustes (IntelliJ Toolbar)",
+        "title": "%command.settings%",
         "icon": "$(settings-gear)"
       }
     ],
@@ -178,42 +180,42 @@
             "vscode"
           ],
           "enumDescriptions": [
-            "Vista estilo IntelliJ IDEA: barra de título con proyecto, rama y Run; columnas de ventanas; islas.",
-            "Vista normal de VS Code (sin los cambios de la barra inyectada). Un botón en la barra de estado vuelve a la vista IntelliJ."
+            "%config.layout.0%",
+            "%config.layout.1%"
           ],
           "default": "intellij",
           "scope": "application",
-          "description": "Vista de la ventana. Se cambia en caliente con el comando «Cambiar vista: IntelliJ ↔ VS Code normal» (o ⚙ → Cambiar a la vista normal)."
+          "description": "%config.layout%"
         },
         "intellijToolbar.autoEnableInjection": {
           "type": "boolean",
           "default": true,
-          "description": "Ofrecer activar la barra de título la primera vez, actualizarla al actualizar el plugin y reactivarla sola tras cada actualización de VS Code (que borra la inyección)."
+          "description": "%config.autoEnableInjection%"
         },
         "intellijToolbar.showBranch": {
           "type": "boolean",
           "default": true,
-          "description": "Mostrar el botón de rama Git."
+          "description": "%config.showBranch%"
         },
         "intellijToolbar.showDevice": {
           "type": "boolean",
           "default": true,
-          "description": "Mostrar el selector de device Flutter."
+          "description": "%config.showDevice%"
         },
         "intellijToolbar.editorTitleButtons": {
           "type": "boolean",
           "default": false,
-          "description": "Mostrar también los botones como íconos en la barra del editor (no hace falta si usas titlebar-inject.js)."
+          "description": "%config.editorTitleButtons%"
         },
         "intellijToolbar.syncBranchOperations": {
           "type": "boolean",
           "default": true,
-          "description": "Con varios repositorios abiertos, aplicar las operaciones de rama (Checkout, New Branch, Merge, Rebase, Pull, Delete, Update Project) en todos los que tengan la rama, como IntelliJ (Execute branch operations on all roots)."
+          "description": "%config.syncBranchOperations%"
         },
         "intellijToolbar.useMultiGitBranchPopup": {
           "type": "boolean",
           "default": true,
-          "description": "Si la extensión MultiGit está instalada, el botón de rama de la barra de título abre el popup de ramas de MultiGit (todos los repositorios que detecta, Smart Checkout con cambios locales, Align…) en lugar del propio."
+          "description": "%config.useMultiGitBranchPopup%"
         }
       }
     },
@@ -245,7 +247,7 @@
         "path": "./themes/islands-light-intellij-color-theme.json"
       },
       {
-        "label": "Islands Dark (código VS Code)",
+        "label": "%theme.islandsDarkVsCodeCode%",
         "uiTheme": "vs-dark",
         "path": "./themes/islands-dark-vscode-code-color-theme.json"
       }
@@ -254,5 +256,6 @@
   "devDependencies": {
     "@vscode/vsce": "^3.2.0",
     "jsdom": "^24.1.0"
-  }
+  },
+  "l10n": "./l10n"
 }

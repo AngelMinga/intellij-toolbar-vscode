@@ -37,7 +37,9 @@ function createVscode() {
     ProgressLocation: { Notification: 15 },
     ThemeIcon: class {},
     Uri: { file: p => ({ fsPath: p, scheme: 'file', toString: () => 'file://' + p }) },
-    env: { appRoot: '/nonexistent', language: 'es' },
+    env: { appRoot: '/nonexistent', language: 'en' },
+    // Como vscode.l10n.t sin diccionario (inglés): sustituye {0}, {1}…
+    l10n: { t: (message, ...args) => String(message).replace(/\{(\d+)\}/g, (_, i) => String(args[i])) },
     window: {
       activeTextEditor: editor,
       createStatusBarItem(id) {

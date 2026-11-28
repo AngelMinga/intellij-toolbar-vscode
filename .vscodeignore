@@ -8,3 +8,6 @@ test/**
 node_modules/**
 .github/**
 package-lock.json
+scripts/**
+media/screenshots/**
+README.es.md

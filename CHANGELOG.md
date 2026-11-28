@@ -2,42 +2,46 @@
 
 ## 0.17.0
 
-Primera versión preparada para publicar.
+First version prepared for publishing.
 
-- **Puente local más seguro**: solo acepta peticiones de la ventana de VS Code (origen
-  `vscode-file://vscode-app`, antes cualquiera), con Host `127.0.0.1:<puerto>` (contra DNS rebinding), token
-  comparado en tiempo constante y solo las acciones propias del puente.
-- **Tests y CI**: 32 tests con `node --test` y jsdom (barra inyectada, reinicios, menús, puente, activación
-  guiada, repintados) y GitHub Actions que los ejecuta y empaqueta el `.vsix` en cada push.
-- **Tema Islands Light (IntelliJ)**: la versión clara, con los colores de Islands Light de IntelliJ 2026.3
-  (marco gris, islas blancas, palabras clave azules, strings verdes…). Se genera desde los archivos de
-  IntelliJ con `themes/build_islands_light.py`, traduciendo cada color del tema oscuro por su clave en IntelliJ.
-- **Activación guiada de la barra de título**: la primera vez ofrece activarla (instala Custom CSS and JS
-  Loader si falta y lo configura). El script va empaquetado y se copia a una ruta fija, así que sigue
-  funcionando al actualizar el plugin; si la versión nueva trae cambios, se reinyecta sola.
-- **Quitar la barra de título**: comando (y ⚙ → *Quitar la barra de título*) que deja VS Code como de
-  fábrica. Si el plugin se desinstala con la barra aún inyectada, a los 20 s VS Code vuelve a verse normal.
-- **Pestañas con los colores del tema activo**: funcionan con temas claros y oscuros, no solo con Islands.
-- **Temas claros**: los íconos de colores (Run, Debug, Hot Reload, ramas, ↑/↓) usan tonos más oscuros con
-  un tema claro; los de IntelliJ oscuro no llegaban al contraste mínimo sobre fondo claro.
-- Fuera de macOS, el aviso de reinicio pide cerrar y abrir VS Code en vez de cerrarlo sin volver a abrirlo.
+- **English and Spanish**: the interface, commands and settings are in English and follow the VS Code
+  display language (Spanish translation in `l10n/` and `package.nls.es.json`). README in both languages.
+- **Safer local bridge**: it only accepts requests from the VS Code window (origin `vscode-file://vscode-app`,
+  previously any), with host `127.0.0.1:<port>` (against DNS rebinding), a constant-time token comparison and
+  only the bridge's own actions.
+- **Tests and CI**: 36 tests with `node --test` and jsdom (injected title bar, restarts, menus, bridge, guided
+  setup, repaints, translations) and a GitHub Actions workflow that runs them and builds the `.vsix` on every
+  push.
+- **Islands Light (IntelliJ) theme**: the light version, with the colors of IntelliJ 2026.3 Islands Light
+  (gray frame, white islands, blue keywords, green strings…). Generated from IntelliJ's own files with
+  `themes/build_islands_light.py`, translating each color of the dark theme through its IntelliJ key.
+- **Guided title bar setup**: the first time it offers to enable it (installs Custom CSS and JS Loader if
+  needed and configures it). The script is packaged and copied to a fixed path, so it keeps working when the
+  extension updates; if the new version changes it, it is re-injected.
+- **Remove the title bar**: a command (and ⚙ → *Remove the title bar*) that restores the default VS Code
+  window. If the extension is uninstalled with the title bar still injected, VS Code looks standard again
+  after 20 seconds.
+- **Tabs use the active theme's colors**: they work with light and dark themes, not only with Islands.
+- **Light themes**: the colored icons (Run, Debug, Hot Reload, branches, ↑/↓) use darker tones; IntelliJ's
+  dark-theme colors were below the minimum contrast on a light background.
+- Outside macOS, the restart prompt asks to quit and reopen VS Code instead of quitting without reopening.
 
 ## 0.16.x
 
-- Cambio en caliente entre la vista IntelliJ y la normal de VS Code (cada una recuerda su tema).
-- Se activa al arrancar VS Code (antes esperaba a todas las demás extensiones: hasta 15 s sin botones).
-- Volver a pulsar un botón cierra su menú; volver a pulsar una ventana abierta la cierra, también con el
-  host de extensiones caído o reiniciándose.
-- Sin botones muertos ni perdidos cuando VS Code reconstruye la barra de título, cierra un grupo de
-  editores o reinicia el host de extensiones.
-- Los items de otras extensiones ya no fallan al añadirse a la barra de estado.
-- Menos trabajo: sin repintados redundantes, sin consultas de símbolos en cada pausa al escribir.
-- Con MultiGit instalado, el botón de rama abre su popup.
+- Switch on the fly between the IntelliJ view and the standard VS Code one (each remembers its theme).
+- Activates when VS Code starts (it used to wait for every other extension: up to 15 s without buttons).
+- Clicking a button again closes its menu; clicking an open tool window again closes it, even while the
+  extension host is down or restarting.
+- No dead or lost buttons when VS Code rebuilds the title bar, closes an editor group or restarts the
+  extension host.
+- Other extensions' status bar items no longer fail to be added.
+- Less work: no redundant repaints, no symbol requests on every typing pause.
+- With MultiGit installed, the branch button opens its popup.
 
-## 0.15.0 y anteriores
+## 0.15.0 and earlier
 
-- Barra de título estilo IntelliJ: proyecto, rama con menú propio (operaciones en todos los repositorios),
-  device, configuración, Run, Debug, Hot Reload/Restart, ⋮, lupa y ⚙.
-- Columnas de ventanas de herramientas (izquierda y derecha), More Tool Windows con ventanas fijadas.
-- Islas, fuente Inter, títulos como IntelliJ, barra de estado con ruta de navegación y posición.
-- Temas Islands Dark (IntelliJ) e Islands Dark (código VS Code).
+- IntelliJ-style title bar: project, branch with its own menu (operations in every repository), device,
+  configuration, Run, Debug, Hot Reload/Restart, ⋮, search and ⚙.
+- Tool window bars (left and right), More Tool Windows with pinned tool windows.
+- Islands, Inter font, IntelliJ-style titles, status bar with navigation path and position.
+- Islands Dark (IntelliJ) and Islands Dark (VS Code code colors) themes.

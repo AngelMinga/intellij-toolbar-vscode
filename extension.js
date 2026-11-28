@@ -1,4 +1,6 @@
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const menus = require('./menus');
 
 const KEY = 'ijt.selectedConfig';
@@ -24,12 +26,12 @@ async function pickConfig(ctx) {
   const names = getConfigs(folder);
   const current = ctx.workspaceState.get(KEY);
   const items = [
-    { label: '$(file-code) Archivo actual (sin launch.json)', value: '' },
+    { label: t('$(file-code) Current file (no launch.json)'), value: '' },
     ...names.map(n => ({ label: (n === current ? '$(check) ' : '$(circle-large-outline) ') + n, value: n })),
-    { label: '$(add) Editar launch.json…', value: '__edit__' }
+    { label: t('$(add) Edit launch.json…'), value: '__edit__' }
   ];
   const pick = await vscode.window.showQuickPick(items, {
-    placeHolder: current ? `Configuración actual: ${current}` : 'Selecciona la configuración de Run/Debug'
+    placeHolder: current ? t('Current configuration: {0}', current) : t('Select the Run/Debug configuration')
   });
   if (!pick) return undefined;
   if (pick.value === '__edit__') {
@@ -108,7 +110,7 @@ function activate(ctx) {
   // Botón para cambiar de vista. En la vista IntelliJ titlebar-inject.js lo oculta (está en ⚙ → Vista);
   // en la normal queda en la barra de estado para volver.
   const modeItem = vscode.window.createStatusBarItem('ijt.mode', vscode.StatusBarAlignment.Right, -1000);
-  modeItem.name = 'IntelliJ Toolbar: Vista';
+  modeItem.name = t('IntelliJ Toolbar: View');
   modeItem.command = 'ijt.toggleLayout';
   ctx.subscriptions.push(modeItem);
 
@@ -119,9 +121,9 @@ function activate(ctx) {
     applied = layout;
     const ij = layout === 'intellij';
     modeItem.text = ij ? '$(layout)' : '$(layout) IntelliJ';
-    modeItem.tooltip = ij ? 'Cambiar a la vista normal de VS Code' : 'Cambiar a la vista IntelliJ';
+    modeItem.tooltip = ij ? t('Switch to the standard VS Code view') : t('Switch to the IntelliJ view');
     // Primero el aviso al inject y después los items: así, al ver desaparecer o aparecer los items, ya sabe la vista.
-    modeItem.accessibilityInformation = { label: `${modeItem.tooltip} [ijt-mode:${layout}]`, role: 'button' };
+    modeItem.accessibilityInformation = { label: `${modeItem.tooltip} [ijt-mode:${layout}] [ijt-lang:${vscode.env.language}]`, role: 'button' };
     modeItem.show();
     ij ? startUi() : stopUi();
   };
@@ -160,7 +162,7 @@ function activate(ctx) {
   applyLayout();
   reg('ijt.device', async () => {
     try { await vscode.commands.executeCommand('flutter.selectDevice'); }
-    catch { vscode.window.showWarningMessage('Necesitas la extensión Flutter/Dart para seleccionar device.'); }
+    catch { vscode.window.showWarningMessage(t('The Flutter/Dart extension is required to select a device.')); }
   });
   reg('ijt.config', () => pickConfig(ctx));
   reg('ijt.run', () => launch(ctx, true));

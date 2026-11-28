@@ -1231,13 +1231,20 @@
   // de ramas propio (sin MultiGit): onHostClick mira el del botón para decidir qué menú abrir.
   function currentBridge() { return bridgeInfo(findItem(MORE_TW.id)) || bridgeInfo(findItem('ijt.branchMenu')); }
 
+  // Idioma de VS Code: lo publica la extensión en el item de vista ("[ijt-lang:es]"). Inglés por defecto.
+  function tr(en, es) {
+    const it = findItem('ijt.mode');
+    const m = it && /\[ijt-lang:([a-z]{2})/.exec(it.getAttribute('aria-label') || '');
+    return m && m[1] === 'es' ? es : en;
+  }
+
   // Única llamada HTTP al puente (bridge.js). El puerto y el token se leen del botón de rama en cada
   // llamada (cambian si se reinicia el host de extensiones); POP.info solo como respaldo.
   // `timeoutMs`: para acciones que tienen alternativa si la extensión no responde (host colgado o
   // reiniciándose), en vez de esperar indefinidamente.
   async function callBridge(method, path, body, timeoutMs) {
     const info = currentBridge() || POP.info;
-    if (!info) throw new Error('Sin conexión con la extensión');
+    if (!info) throw new Error(tr('No connection to the extension', 'Sin conexión con la extensión'));
     const ctrl = timeoutMs ? new AbortController() : null;
     const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
     let r;
@@ -1313,7 +1320,7 @@
     window.addEventListener('resize', closePopup);
     input.focus();
 
-    list.append(h('div', 'ijt-empty', 'Cargando…'));
+    list.append(h('div', 'ijt-empty', tr('Loading…', 'Cargando…')));
     try { await load(); } catch (err) { showError(err); }
   }
 
@@ -1325,7 +1332,7 @@
   function showError(err) {
     if (!POP.list) return;
     POP.list.textContent = '';
-    POP.list.append(h('div', 'ijt-empty', 'No se pudo hablar con la extensión: ' + (err && err.message ? err.message : err)));
+    POP.list.append(h('div', 'ijt-empty', tr('Could not reach the extension: ', 'No se pudo hablar con la extensión: ') + (err && err.message ? err.message : err)));
   }
 
   function closePopup() {
@@ -1453,7 +1460,7 @@
 
   function renderRow(r, i) {
     if (r.type === 'sep') return h('div', 'ijt-sep');
-    if (r.type === 'empty') return h('div', 'ijt-empty', 'Sin resultados');
+    if (r.type === 'empty') return h('div', 'ijt-empty', tr('No results', 'Sin resultados'));
     const el = h('div', 'ijt-row' + (r.type === 'group' ? ' group' : ''));
     el.style.paddingLeft = (6 + (r.depth || 0) * 16) + 'px';
     if (r.type === 'action') {

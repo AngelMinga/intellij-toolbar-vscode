@@ -39,8 +39,8 @@ ctx.globalState.get = (() => { const m = new Map(); ctx.globalState.update = asy
 const step = async ans => { answers = ans; questions.length = 0; mock.commandsRun.length = 0; await injection.check(ctx); };
 
 test('persona nueva sin el loader: pregunta, lo instala, añade el import a la ruta fija e inyecta', async () => {
-  await step(['Activar', 'Más tarde']);
-  assert.match(questions[0], /¿activar la barra de título/);
+  await step(['Enable', 'Later']);
+  assert.match(questions[0], /enable the IntelliJ-style title bar/);
   assert.ok(mock.commandsRun.includes('workbench.extensions.installExtension'));
   assert.deepEqual(mock.state.config[IMPORTS], [require('node:url').pathToFileURL(stable).href]);
   assert.equal(fs.readFileSync(stable, 'utf8'), '// v1');
@@ -55,7 +55,7 @@ test('arranque siguiente sin cambios: no pregunta ni toca nada', async () => {
 
 test('versión nueva del plugin con otro script: actualiza la copia y reinyecta', async () => {
   fs.writeFileSync(path.join(extDir, 'titlebar-inject.js'), '// v2');
-  await step(['Más tarde']);
+  await step(['Later']);
   assert.equal(fs.readFileSync(stable, 'utf8'), '// v2');
   assert.ok(mock.commandsRun.includes('extension.updateCustomCSS'));
 });
@@ -63,13 +63,13 @@ test('versión nueva del plugin con otro script: actualiza la copia y reinyecta'
 test('VS Code actualizado (borró la inyección): la reactiva sola', async () => {
   fs.writeFileSync(html, '<html></html>');
   mock.vscode.version = '1.149.0';
-  await step(['Más tarde']);
+  await step(['Later']);
   assert.ok(mock.commandsRun.includes('extension.installCustomCSS'));
   assert.ok(isInjected());
 });
 
 test('quitar la barra de título: quita el import y la inyección', async () => {
-  answers = ['Más tarde'];
+  answers = ['Later'];
   await injection.disable();
   assert.deepEqual(mock.state.config[IMPORTS], []);
   assert.equal(isInjected(), false);
@@ -79,7 +79,7 @@ test('sin activar, pregunta una vez por versión; "No volver a preguntar" se res
   await step([]); // misma versión que ya preguntó (0.17.0)
   assert.deepEqual(questions, []);
   ctx.extension.packageJSON.version = '0.17.1';
-  await step(['No volver a preguntar']);
+  await step(["Don't Ask Again"]);
   assert.equal(questions.length, 1);
   ctx.extension.packageJSON.version = '0.18.0';
   await step([]);

@@ -1,6 +1,8 @@
 // Botones extra del lado derecho estilo IntelliJ: Hot Reload, Hot Restart, "más" (⋮), buscar (lupa) y ajustes (⚙).
 // Se crean como items de la barra de estado; titlebar-inject.js los mueve a la barra de título.
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const { updateItem } = require('./menus');
 
 const { Left: L, Right: R } = vscode.StatusBarAlignment;
@@ -26,12 +28,12 @@ function register(ctx) {
   const item = (...a) => statusItem(ctx, R, ...a);
   const reload = item('ijt.reloadBtn', 'Hot Reload', 10009, '$(zap)', 'Hot Reload', 'ijt.hotReload');
   const restart = item('ijt.restartBtn', 'Hot Restart', 10008, '$(debug-restart)', 'Hot Restart', 'ijt.hotRestart');
-  const more = item('ijt.moreBtn', 'Más acciones', 10004, '$(kebab-vertical)', 'Más acciones', 'ijt.more');
+  const more = item('ijt.moreBtn', t('More Actions'), 10004, '$(kebab-vertical)', t('More Actions'), 'ijt.more');
   // Lupa estilo IntelliJ: abre el mismo panel que el buscador del centro (Go to File, comandos, texto…).
-  const search = item('ijt.searchBtn', 'Buscar', 10003, '$(search)',
-    'Buscar: archivos, comandos, texto, símbolos (⌘P)', 'workbench.action.quickOpenWithModes');
+  const search = item('ijt.searchBtn', t('Search'), 10003, '$(search)',
+    t('Search: files, commands, text, symbols (⌘P)'), 'workbench.action.quickOpenWithModes');
   // Engranaje estilo IntelliJ ("IDE and Project Settings").
-  const settings = item('ijt.settingsBtn', 'Ajustes', 10002, '$(settings-gear)', 'Ajustes, atajos, extensiones y tema', 'ijt.settings');
+  const settings = item('ijt.settingsBtn', t('Settings'), 10002, '$(settings-gear)', t('Settings, keymap, extensions and theme'), 'ijt.settings');
 
   // Ventanas de herramientas de abajo (columna izquierda de IntelliJ): Run, Terminal, Problems, Git.
   // titlebar-inject.js las mueve al pie de la barra de actividad y marca la que está abierta.
@@ -117,8 +119,8 @@ function register(ctx) {
     updateItem(inspections, {
       text: parts.length ? parts.join('  ') : '$(check)',
       tooltip: parts.length
-        ? `${errors} errores, ${warnings} warnings, ${infos} sugerencias en este archivo (clic: Problems)`
-        : 'Sin problemas en este archivo'
+        ? t('{0} errors, {1} warnings, {2} infos in this file (click: Problems)', errors, warnings, infos)
+        : t('No problems in this file')
     });
   };
   // Mientras se escribe, el servidor de lenguaje publica diagnósticos varias veces por segundo:
@@ -165,7 +167,7 @@ function register(ctx) {
 
 async function exec(cmd, ...args) {
   try { return await vscode.commands.executeCommand(cmd, ...args); }
-  catch (e) { vscode.window.showErrorMessage(`No se pudo ejecutar ${cmd}: ${e && e.message ? e.message : e}`); }
+  catch (e) { vscode.window.showErrorMessage(t('Could not run {0}: {1}', cmd, e && e.message ? e.message : String(e))); }
 }
 
 async function hasCommand(cmd) {
@@ -186,7 +188,7 @@ async function moreMenu() {
       { label: '$(device-mobile) Select Device…', cmd: 'flutter.selectDevice' },
       { label: '$(dashboard) Run in Profile Mode', cmd: 'flutter.runProfileMode' },
       { label: '$(plug) Attach to Flutter on Device', cmd: 'flutter.attach' },
-      { label: 'Proyecto', kind: S },
+      { label: t('Project'), kind: S },
       { label: '$(package) Get Packages', cmd: 'flutter.packages.get' },
       { label: '$(arrow-circle-up) Upgrade Packages', cmd: 'flutter.packages.upgrade' },
       { label: '$(trash) Clean Project', cmd: 'flutter.clean' }
@@ -201,7 +203,7 @@ async function moreMenu() {
     { label: '$(debug-console) Debug Console', cmd: 'workbench.debug.action.toggleRepl' },
     { label: '$(debug-breakpoint-unverified) Breakpoints', cmd: 'workbench.debug.action.focusBreakpointsView' }
   );
-  const pick = await vscode.window.showQuickPick(items, { placeHolder: 'Más acciones' });
+  const pick = await vscode.window.showQuickPick(items, { placeHolder: t('More Actions') });
   if (pick && pick.cmd) await exec(pick.cmd);
 }
 
@@ -212,20 +214,20 @@ async function settingsMenu() {
     { label: '$(json) Settings (JSON)', cmd: 'workbench.action.openSettingsJson' },
     { label: '$(keyboard) Keymap…', cmd: 'workbench.action.openGlobalKeybindings' },
     { label: '$(json) Keymap (JSON)', cmd: 'workbench.action.openGlobalKeybindingsFile' },
-    { label: '$(extensions) Plugins…', description: 'Extensiones', cmd: 'workbench.view.extensions' },
-    { label: 'Apariencia', kind: S },
+    { label: '$(extensions) Plugins…', description: t('Extensions'), cmd: 'workbench.view.extensions' },
+    { label: t('Appearance'), kind: S },
     { label: '$(symbol-color) Theme…', cmd: 'workbench.action.selectTheme' },
     { label: '$(file-media) File Icon Theme…', cmd: 'workbench.action.selectIconTheme' },
     { label: '$(zoom-in) Zoom In', cmd: 'workbench.action.zoomIn' },
     { label: '$(zoom-out) Zoom Out', cmd: 'workbench.action.zoomOut' },
     { label: 'IntelliJ Toolbar', kind: S },
-    { label: '$(layout) Cambiar a la vista normal de VS Code', description: 'vuelve con el botón de la barra de estado', cmd: 'ijt.toggleLayout' },
-    { label: '$(refresh) Reload Custom CSS and JS', description: 'tras editar titlebar-inject.js', cmd: 'extension.updateCustomCSS' },
-    { label: '$(close) Quitar la barra de título', description: 'deja VS Code como de fábrica', cmd: 'ijt.disableInjection' },
+    { label: t('$(layout) Switch to the standard VS Code view'), description: t('switch back with the status bar button'), cmd: 'ijt.toggleLayout' },
+    { label: '$(refresh) Reload Custom CSS and JS', description: t('after editing titlebar-inject.js'), cmd: 'extension.updateCustomCSS' },
+    { label: t('$(close) Remove the title bar'), description: t('restores the default VS Code window'), cmd: 'ijt.disableInjection' },
     { label: '$(account) Profiles…', cmd: 'workbench.profiles.actions.manageProfiles' },
     { label: '$(cloud-download) Check for Updates…', cmd: 'update.checkForUpdate' }
   ];
-  const pick = await vscode.window.showQuickPick(items, { placeHolder: 'Ajustes' });
+  const pick = await vscode.window.showQuickPick(items, { placeHolder: t('Settings') });
   if (pick && pick.cmd) await exec(pick.cmd);
 }
 

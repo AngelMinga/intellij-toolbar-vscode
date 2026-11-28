@@ -2,6 +2,8 @@
 // Servidor HTTP solo en 127.0.0.1, puerto aleatorio y token secreto. El puerto y el token
 // se pasan al script inyectado en el aria-label del botón de rama.
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -21,7 +23,7 @@ const { runGit } = menus;
 
 async function repoOrThrow() {
   const repo = menus.currentRepo(await menus.gitApiAsync());
-  if (!repo) throw new Error('No hay un repositorio Git abierto.');
+  if (!repo) throw new Error(t('No Git repository is open.'));
   return repo;
 }
 
@@ -31,7 +33,7 @@ async function repoOrThrow() {
 async function targetRepos() {
   const api = await menus.gitApiAsync();
   const current = menus.currentRepo(api);
-  if (!current) throw new Error('No hay un repositorio Git abierto.');
+  if (!current) throw new Error(t('No Git repository is open.'));
   const sync = vscode.workspace.getConfiguration('intellijToolbar').get('syncBranchOperations', true);
   if (!sync || api.repositories.length < 2) return [current];
   // El actual primero, para que sus errores se vean antes.
@@ -91,9 +93,9 @@ async function forEachRepo(title, repos, fn, needRef) {
     if (failed.length) throw new Error(failed[0].replace(/^[^:]+: /, ''));
     return { done, skipped, failed };
   }
-  const parts = [`${title.replace(/…$/, '')}: ${done.length} de ${repos.length} repositorios.`];
-  if (skipped.length) parts.push(`Sin la rama: ${skipped.join(', ')}.`);
-  if (failed.length) parts.push(`Con error: ${failed.join(' · ')}`);
+  const parts = [t('{0}: {1} of {2} repositories.', title.replace(/…$/, ''), done.length, repos.length)];
+  if (skipped.length) parts.push(t('Without the branch: {0}.', skipped.join(', ')));
+  if (failed.length) parts.push(t('Failed: {0}', failed.join(' · ')));
   (failed.length ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(parts.join(' '));
   return { done, skipped, failed };
 }
@@ -179,13 +181,13 @@ const OPS = {
     const repos = await targetRepos();
     if (repos.length < 2) return menus.newBranch(repos[0], ref || undefined);
     const name = await vscode.window.showInputBox({
-      prompt: ref ? `Nueva rama desde '${ref}' en todos los repositorios` : 'Nueva rama desde la actual, en todos los repositorios',
+      prompt: ref ? t("New branch from '{0}' in every repository", ref) : t('New branch from the current one, in every repository'),
       placeHolder: 'feature/mi-rama',
-      validateInput: v => /^[^\s~^:?*[\\]+$/.test(v || '') ? undefined : 'Nombre de rama inválido'
+      validateInput: v => /^[^\s~^:?*[\\]+$/.test(v || '') ? undefined : t('Invalid branch name')
     });
     if (!name) return;
     // El menú indica si `ref` es remota; no se adivina por el "/" (las locales también lo llevan).
-    await forEachRepo(`Nueva rama ${name}…`, repos, r => r.createBranch(name, true, ref || undefined),
+    await forEachRepo(t('New branch {0}…', name), repos, r => r.createBranch(name, true, ref || undefined),
       ref ? r => hasRef(r, ref, !!remote) : undefined);
   },
 
@@ -198,9 +200,9 @@ const OPS = {
 
   checkoutRebase: async ({ ref, remote }) => {
     const repos = await targetRepos();
-    await forEachRepo(`Checkout ${ref} y rebase…`, repos, async r => {
+    await forEachRepo(t('Checkout {0} and rebase…', ref), repos, async r => {
       const head = r.state.HEAD && r.state.HEAD.name;
-      if (!head) throw new Error('No hay una rama actual.');
+      if (!head) throw new Error(t('There is no current branch.'));
       await checkoutRef(r, ref, remote);
       await runGit(r.rootUri.fsPath, ['rebase', head]);
     }, r => hasRef(r, ref, remote));
@@ -215,18 +217,18 @@ const OPS = {
       runGit(root, ['log', '--oneline', '--decorate', `${ref}..${head}`])
     ]);
     await showText(
-      `# Commits en '${ref}' que no están en '${head}'\n\n${inRef || '(ninguno)\n'}\n` +
-      `# Commits en '${head}' que no están en '${ref}'\n\n${inHead || '(ninguno)\n'}`, 'git-rebase');
+      `# ${t("Commits in '{0}' that are not in '{1}'", ref, head)}\n\n${inRef || t('(none)') + '\n'}\n` +
+      `# ${t("Commits in '{0}' that are not in '{1}'", head, ref)}\n\n${inHead || t('(none)') + '\n'}`, 'git-rebase');
   },
 
   diffWorking: async ({ ref }) => {
     const repo = await repoOrThrow();
     const out = await runGit(repo.rootUri.fsPath, ['diff', ref, '--']); // "--": ref, no ruta
-    await showText(out || `Sin diferencias entre '${ref}' y el working tree.\n`, 'diff');
+    await showText(out || t("No differences between '{0}' and the working tree.", ref) + '\n', 'diff');
   },
 
   rebaseOnto: async ({ ref, remote }) => {
-    await forEachRepo(`Rebase sobre ${ref}…`, await targetRepos(), r => runGit(r.rootUri.fsPath, ['rebase', ref]),
+    await forEachRepo(t('Rebase onto {0}…', ref), await targetRepos(), r => runGit(r.rootUri.fsPath, ['rebase', ref]),
       r => hasRef(r, ref, remote));
   },
 
@@ -239,11 +241,11 @@ const OPS = {
     const root = repo.rootUri.fsPath;
     const local = remote ? splitRemote(ref).branch : ref;
     const def = path.join(path.dirname(root), `${path.basename(root)}-${local.replace(/[\\/]/g, '-')}`);
-    const dir = await vscode.window.showInputBox({ prompt: `Carpeta del nuevo worktree desde '${ref}'`, value: def });
+    const dir = await vscode.window.showInputBox({ prompt: t("Folder for the new worktree from '{0}'", ref), value: def });
     if (!dir) return;
     const args = remote ? ['worktree', 'add', '--track', '-b', local, dir, ref] : ['worktree', 'add', dir, ref];
-    await withProgress('Creando worktree…', () => runGit(root, args));
-    const open = await vscode.window.showInformationMessage(`Worktree creado en ${dir}`, 'Abrir en nueva ventana');
+    await withProgress(t('Creating worktree…'), () => runGit(root, args));
+    const open = await vscode.window.showInformationMessage(t('Worktree created at {0}', dir), t('Open in New Window'));
     if (open) await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), { forceNewWindow: true });
   },
 
@@ -263,33 +265,35 @@ const OPS = {
     const repo = await repoOrThrow();
     if (remote) {
       const ok = await vscode.window.showWarningMessage(
-        `¿Eliminar la rama REMOTA '${ref}'? Afecta a todo el equipo.`, { modal: true }, 'Eliminar en el remoto');
+        t("Delete the REMOTE branch '{0}'? This affects the whole team.", ref), { modal: true }, t('Delete on Remote'));
       if (!ok) return;
       const { remote: r, branch } = splitRemote(ref);
-      await withProgress(`Eliminando ${ref}…`, () => runGit(repo.rootUri.fsPath, ['push', r, '--delete', branch]));
+      await withProgress(t('Deleting {0}…', ref), () => runGit(repo.rootUri.fsPath, ['push', r, '--delete', branch]));
       await refresh(repo);
       return;
     }
     const repos = await targetRepos();
-    const where = repos.length > 1 ? ' en todos los repositorios que la tengan' : '';
-    const ok = await vscode.window.showWarningMessage(`¿Eliminar la rama local '${ref}'${where}?`, { modal: true }, 'Eliminar');
+    const question = repos.length > 1
+      ? t("Delete the local branch '{0}' in every repository that has it?", ref)
+      : t("Delete the local branch '{0}'?", ref);
+    const ok = await vscode.window.showWarningMessage(question, { modal: true }, t('Delete'));
     if (!ok) return;
     const unmerged = [];
-    await forEachRepo(`Eliminar ${ref}…`, repos, async r => {
+    await forEachRepo(t('Deleting {0}…', ref), repos, async r => {
       try { await r.deleteBranch(ref, false); }
       catch (e) {
         // Solo "no fusionada" admite forzar; cualquier otro error (p. ej. abierta en un worktree) se informa tal cual.
         const msg = String((e && (e.stderr || e.message)) || e);
         if (!(e && e.gitErrorCode === 'BranchNotFullyMerged') && !/not fully merged/i.test(msg)) throw e;
         unmerged.push(r);
-        throw new Error('no está fusionada');
+        throw new Error(t('not fully merged'));
       }
     }, r => hasRef(r, ref, false));
     if (!unmerged.length) return;
     const force = await vscode.window.showWarningMessage(
-      `'${ref}' no está fusionada en: ${unmerged.map(repoName).join(', ')}. ¿Eliminarla de todas formas? Se perderán sus commits no fusionados.`,
-      { modal: true }, 'Forzar eliminación');
-    if (force) await forEachRepo(`Eliminar ${ref} (forzado)…`, unmerged, r => r.deleteBranch(ref, true));
+      t("'{0}' is not fully merged in: {1}. Delete it anyway? Its unmerged commits will be lost.", ref, unmerged.map(repoName).join(', ')),
+      { modal: true }, t('Force Delete'));
+    if (force) await forEachRepo(t('Deleting {0} (forced)…', ref), unmerged, r => r.deleteBranch(ref, true));
   }
 };
 
@@ -359,7 +363,7 @@ function start(ctx, branchItem) {
         const body = await readBody(req);
         // Solo las acciones propias de OPS (no "constructor", "toString"… heredadas de Object).
         const op = typeof body.op === 'string' && Object.prototype.hasOwnProperty.call(OPS, body.op) ? OPS[body.op] : null;
-        if (!op) return send(400, { error: `Acción desconocida: ${body.op}` });
+        if (!op) return send(400, { error: t('Unknown action: {0}', String(body.op)) });
         if (body.wait) {
           try { await op(body); return send(200, { ok: true }); }
           catch (e) { return send(500, { error: e && e.message ? e.message : String(e) }); }
@@ -381,13 +385,13 @@ function start(ctx, branchItem) {
   const applyMode = () => {
     if (useMultiGit()) {
       branchItem.command = MULTIGIT_POPUP;
-      branchItem.tooltip = 'Ramas y acciones Git (MultiGit)';
-      branchItem.accessibilityInformation = { label: 'Ramas y acciones Git (MultiGit)', role: 'button' };
+      branchItem.tooltip = t('Git Branches and Actions (MultiGit)');
+      branchItem.accessibilityInformation = { label: t('Git Branches and Actions (MultiGit)'), role: 'button' };
       return;
     }
     branchItem.command = 'ijt.branch';
-    branchItem.tooltip = 'Ramas y acciones Git';
-    if (port) branchItem.accessibilityInformation = { label: `Ramas y acciones Git [ijt:${port}:${token}]`, role: 'button' };
+    branchItem.tooltip = t('Git Branches and Actions');
+    if (port) branchItem.accessibilityInformation = { label: `${t('Git Branches and Actions')} [ijt:${port}:${token}]`, role: 'button' };
   };
   const pins = require('./pins');
   server.listen(0, '127.0.0.1', () => {

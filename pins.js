@@ -9,6 +9,8 @@
 // El inject se entera de cuáles hay por el aria-label del ⋮:
 // "More Tool Windows [ijt-pins:<key>=<aria-label nativo>|…;<key>|…]".
 const vscode = require('vscode');
+// Textos en inglés; la traducción al español está en l10n/bundle.l10n.es.json.
+const t = (...args) => vscode.l10n.t(...args);
 const fs = require('fs');
 const path = require('path');
 
@@ -21,18 +23,18 @@ const pinItems = new Map(); // key → StatusBarItem
 
 // Ventanas conocidas. `fixed`: ya están siempre en la columna (arriba o abajo), no se fijan.
 const CATALOG = [
-  { group: 'Ocultas en la barra', key: 'search', label: 'Search', icon: 'search', description: '⇧⌘F', cmd: 'workbench.view.search', native: 'Search' },
-  { group: 'Ocultas en la barra', key: 'extensions', label: 'Extensions', icon: 'extensions', description: '⇧⌘X', cmd: 'workbench.view.extensions', native: 'Extensions' },
-  { group: 'Ocultas en la barra', key: 'debug', label: 'Run and Debug', icon: 'debug-alt', description: '⇧⌘D', cmd: 'workbench.view.debug', native: 'Run and Debug' },
-  { group: 'Ventanas', key: 'timeline', label: 'Timeline', icon: 'history', cmd: 'timeline.focus' },
-  { group: 'Ventanas', key: 'ports', label: 'Ports', icon: 'plug', cmd: '~remote.forwardedPorts.focus' },
-  { group: 'En la columna', key: 'explorer', label: 'Project', icon: 'files', description: '⇧⌘E', cmd: 'workbench.view.explorer', fixed: true },
-  { group: 'En la columna', key: 'scm', label: 'Source Control', icon: 'source-control', description: '⌃⇧G', cmd: 'workbench.view.scm', fixed: true },
-  { group: 'En la columna', key: 'structure', label: 'Structure', icon: 'list-tree', cmd: 'outline.focus', fixed: true },
-  { group: 'En la columna', key: 'terminal', label: 'Terminal', icon: 'terminal', description: '⌃`', cmd: 'workbench.action.terminal.toggleTerminal', fixed: true },
-  { group: 'En la columna', key: 'repl', label: 'Debug Console', icon: 'debug-console', description: '⇧⌘Y', cmd: 'workbench.debug.action.toggleRepl', fixed: true },
-  { group: 'En la columna', key: 'output', label: 'Output', icon: 'output', description: '⇧⌘U', cmd: 'workbench.action.output.toggleOutput', fixed: true },
-  { group: 'En la columna', key: 'problems', label: 'Problems', icon: 'warning', description: '⇧⌘M', cmd: 'workbench.actions.view.problems', fixed: true }
+  { group: t('Hidden from the bar'), key: 'search', label: 'Search', icon: 'search', description: '⇧⌘F', cmd: 'workbench.view.search', native: 'Search' },
+  { group: t('Hidden from the bar'), key: 'extensions', label: 'Extensions', icon: 'extensions', description: '⇧⌘X', cmd: 'workbench.view.extensions', native: 'Extensions' },
+  { group: t('Hidden from the bar'), key: 'debug', label: 'Run and Debug', icon: 'debug-alt', description: '⇧⌘D', cmd: 'workbench.view.debug', native: 'Run and Debug' },
+  { group: t('Tool Windows'), key: 'timeline', label: 'Timeline', icon: 'history', cmd: 'timeline.focus' },
+  { group: t('Tool Windows'), key: 'ports', label: 'Ports', icon: 'plug', cmd: '~remote.forwardedPorts.focus' },
+  { group: t('In the sidebar'), key: 'explorer', label: 'Project', icon: 'files', description: '⇧⌘E', cmd: 'workbench.view.explorer', fixed: true },
+  { group: t('In the sidebar'), key: 'scm', label: 'Source Control', icon: 'source-control', description: '⌃⇧G', cmd: 'workbench.view.scm', fixed: true },
+  { group: t('In the sidebar'), key: 'structure', label: 'Structure', icon: 'list-tree', cmd: 'outline.focus', fixed: true },
+  { group: t('In the sidebar'), key: 'terminal', label: 'Terminal', icon: 'terminal', description: '⌃`', cmd: 'workbench.action.terminal.toggleTerminal', fixed: true },
+  { group: t('In the sidebar'), key: 'repl', label: 'Debug Console', icon: 'debug-console', description: '⇧⌘Y', cmd: 'workbench.debug.action.toggleRepl', fixed: true },
+  { group: t('In the sidebar'), key: 'output', label: 'Output', icon: 'output', description: '⇧⌘U', cmd: 'workbench.action.output.toggleOutput', fixed: true },
+  { group: t('In the sidebar'), key: 'problems', label: 'Problems', icon: 'warning', description: '⇧⌘M', cmd: 'workbench.actions.view.problems', fixed: true }
 ];
 
 // Título traducible ("%views.title%"): se busca en el package.nls.json de la extensión. Sin él, se descarta.
@@ -61,7 +63,7 @@ function extensionEntries() {
         const label = c && c.id && c.title ? nlsTitle(ext, c.title) : '';
         if (!label) continue;
         out.push({
-          group: where === 'panel' ? 'Extensiones (panel)' : 'Extensiones (barra lateral)',
+          group: where === 'panel' ? t('Extensions (panel)') : t('Extensions (side bar)'),
           key: 'ext.' + c.id.replace(/[^\w.-]/g, '_'),
           label,
           icon: where === 'panel' ? 'layout-panel' : 'extensions',
@@ -138,24 +140,24 @@ function setBridgeTag(tag) {
 
 async function run(cmd) {
   try { await vscode.commands.executeCommand(cmd); }
-  catch (e) { vscode.window.showErrorMessage(`No se pudo abrir: ${e && e.message ? e.message : e}`); }
+  catch (e) { vscode.window.showErrorMessage(t('Could not open: {0}', e && e.message ? e.message : String(e))); }
 }
 
 // Menú del ⋮. Elegir una ventana la abre y la fija; el botón de cada fila la fija o la quita sin abrirla.
 function menu() {
   const S = vscode.QuickPickItemKind.Separator;
-  const PIN = { iconPath: new vscode.ThemeIcon('pin'), tooltip: 'Fijar en la columna' };
-  const UNPIN = { iconPath: new vscode.ThemeIcon('close'), tooltip: 'Quitar de la columna (Remove from Sidebar)' };
+  const PIN = { iconPath: new vscode.ThemeIcon('pin'), tooltip: t('Pin to the sidebar') };
+  const UNPIN = { iconPath: new vscode.ThemeIcon('close'), tooltip: t('Remove from Sidebar') };
   const entries = [...CATALOG, ...extensionEntries()];
   const extra = [
-    { group: 'Más', label: 'Open View…', icon: 'eye', description: 'todas las vistas', cmd: 'workbench.action.openView', fixed: true },
-    { group: 'Más', label: 'Toggle Primary Side Bar', icon: 'layout-sidebar-left', description: '⌘B', cmd: 'workbench.action.toggleSidebarVisibility', fixed: true },
-    { group: 'Más', label: 'Toggle Secondary Side Bar', icon: 'layout-sidebar-right', description: '⌥⌘B', cmd: 'workbench.action.toggleAuxiliaryBar', fixed: true },
-    { group: 'Más', label: 'Toggle Panel', icon: 'layout-panel', description: '⌘J', cmd: 'workbench.action.togglePanel', fixed: true }
+    { group: t('More'), label: 'Open View…', icon: 'eye', description: t('all views'), cmd: 'workbench.action.openView', fixed: true },
+    { group: t('More'), label: 'Toggle Primary Side Bar', icon: 'layout-sidebar-left', description: '⌘B', cmd: 'workbench.action.toggleSidebarVisibility', fixed: true },
+    { group: t('More'), label: 'Toggle Secondary Side Bar', icon: 'layout-sidebar-right', description: '⌥⌘B', cmd: 'workbench.action.toggleAuxiliaryBar', fixed: true },
+    { group: t('More'), label: 'Toggle Panel', icon: 'layout-panel', description: '⌘J', cmd: 'workbench.action.togglePanel', fixed: true }
   ];
 
   const qp = vscode.window.createQuickPick();
-  qp.placeholder = 'More Tool Windows — elige una para abrirla y fijarla en la columna';
+  qp.placeholder = t('More Tool Windows — pick one to open it and pin it to the sidebar');
   qp.matchOnDescription = true;
   const build = () => {
     const pinned = new Set(getPins().map(p => p.key));
@@ -166,7 +168,7 @@ function menu() {
       const isPinned = pinned.has(e.key);
       items.push({
         label: `$(${e.icon}) ${e.label}`,
-        description: [isPinned ? '$(pinned) fijada' : '', e.description || ''].filter(Boolean).join('  '),
+        description: [isPinned ? t('$(pinned) pinned') : '', e.description || ''].filter(Boolean).join('  '),
         buttons: e.fixed ? [] : [isPinned ? UNPIN : PIN],
         entry: e
       });
