@@ -312,12 +312,19 @@ function registerStatus(ctx) {
     updateItem(project, { text: `$(folder) ${name.replace(/ \(Workspace\)$/, '')} $(chevron-down)` });
   };
 
-  // Un listener por repositorio; se suelta al cerrarse el repositorio (si no, quedaría vivo con él).
-  const watched = new Map(); // repo → Disposable
+  // Un listener por repositorio, identificado por su RUTA: la API de vscode.git devuelve un objeto envoltorio
+  // nuevo en cada getRepository()/repositories, así que el objeto no sirve de clave. (Antes se usaba el objeto:
+  // cada `git status` añadía otro listener, que añadía otro… se duplicaban hasta dejar sin memoria al host de
+  // extensiones: los cierres con código 5.) Se suelta al cerrarse el repositorio.
+  const watched = new Map(); // ruta raíz → Disposable
+  let branchTimer;
+  // Git avisa de cambios a ráfagas (varios `git status` seguidos): una sola actualización por ráfaga.
+  const scheduleBranch = () => { clearTimeout(branchTimer); branchTimer = setTimeout(refreshBranch, 50); };
   const refreshBranch = () => {
     const repo = currentRepo(gitApi());
     if (!repo) { updateItem(branch, { visible: false }); return; }
-    if (!watched.has(repo)) watched.set(repo, repo.state.onDidChange(refreshBranch));
+    const key = repo.rootUri.fsPath;
+    if (!watched.has(key)) watched.set(key, repo.state.onDidChange(scheduleBranch));
     const h = repo.state.HEAD;
     const name = h ? (h.name || (h.commit ? h.commit.slice(0, 8) : '…')) : '…';
     updateItem(branch, { text: `$(git-branch) ${name} $(chevron-down)` });
@@ -326,17 +333,18 @@ function registerStatus(ctx) {
   refreshProject();
   ctx.subscriptions.push(project, branch,
     vscode.workspace.onDidChangeWorkspaceFolders(refreshProject),
-    vscode.window.onDidChangeActiveTextEditor(refreshBranch),
-    { dispose: () => { watched.forEach(d => d.dispose()); watched.clear(); } });
+    vscode.window.onDidChangeActiveTextEditor(scheduleBranch),
+    { dispose: () => { clearTimeout(branchTimer); watched.forEach(d => d.dispose()); watched.clear(); } });
 
   gitApiAsync().then(api => {
     if (!api) return;
     const onClose = repo => {
-      const d = watched.get(repo);
-      if (d) { d.dispose(); watched.delete(repo); }
-      refreshBranch();
+      const key = repo && repo.rootUri && repo.rootUri.fsPath;
+      const d = watched.get(key);
+      if (d) { d.dispose(); watched.delete(key); }
+      scheduleBranch();
     };
-    ctx.subscriptions.push(api.onDidOpenRepository(refreshBranch), api.onDidCloseRepository(onClose));
+    ctx.subscriptions.push(api.onDidOpenRepository(scheduleBranch), api.onDidCloseRepository(onClose));
     refreshBranch();
   }).catch(() => {});
   return { project, branch };

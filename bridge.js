@@ -36,8 +36,10 @@ async function targetRepos() {
   if (!current) throw new Error(t('No Git repository is open.'));
   const sync = vscode.workspace.getConfiguration('intellijToolbar').get('syncBranchOperations', true);
   if (!sync || api.repositories.length < 2) return [current];
-  // El actual primero, para que sus errores se vean antes.
-  return [current, ...api.repositories.filter(r => r !== current)];
+  // El actual primero, para que sus errores se vean antes. Por ruta: vscode.git devuelve objetos nuevos en cada
+  // llamada, y comparar objetos dejaba el actual dos veces (la operación se hacía dos veces en él).
+  const root = current.rootUri.fsPath;
+  return [current, ...api.repositories.filter(r => r.rootUri.fsPath !== root)];
 }
 
 const repoName = repo => path.basename(repo.rootUri.fsPath);
@@ -418,4 +420,4 @@ function useMultiGit() {
   return MULTIGIT_IDS.some(id => vscode.extensions.getExtension(id));
 }
 
-module.exports = { start, authorize };
+module.exports = { start, authorize, targetRepos };

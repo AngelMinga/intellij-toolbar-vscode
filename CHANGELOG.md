@@ -4,12 +4,19 @@
 
 First version prepared for publishing.
 
+- **Fix: extension host crashes (out of memory)**. The branch button subscribed to Git state changes using the
+  repository object as the key, but the `vscode.git` API returns a new object on every call: each `git status`
+  added another listener, which added another one… The listeners doubled on every Git update until the
+  extension host ran out of memory (exit code 5) and VS Code restarted it. Present since the first version.
+  Repositories are now identified by their path and Git updates are coalesced.
+- **Fix: branch operations ran twice on the current repository** with several repositories open, for the
+  same reason.
 - **English and Spanish**: the interface, commands and settings are in English and follow the VS Code
   display language (Spanish translation in `l10n/` and `package.nls.es.json`). README in both languages.
 - **Safer local bridge**: it only accepts requests from the VS Code window (origin `vscode-file://vscode-app`,
   previously any), with host `127.0.0.1:<port>` (against DNS rebinding), a constant-time token comparison and
   only the bridge's own actions.
-- **Tests and CI**: 36 tests with `node --test` and jsdom (injected title bar, restarts, menus, bridge, guided
+- **Tests and CI**: 40 tests with `node --test` and jsdom (injected title bar, restarts, menus, bridge, guided
   setup, repaints, translations) and a GitHub Actions workflow that runs them and builds the `.vsix` on every
   push.
 - **Islands Light (IntelliJ) theme**: the light version, with the colors of IntelliJ 2026.3 Islands Light
