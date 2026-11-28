@@ -1,0 +1,23 @@
+{
+  "extension.description": "The IntelliJ IDEA interface in VS Code: title bar with project, branch and Run; tool window bars; islands; Islands Dark and Light themes. Switch between the IntelliJ and the standard view.",
+  "command.toggleLayout": "Switch View: IntelliJ ↔ Standard VS Code",
+  "command.disableInjection": "Remove the Title Bar (Restore the Default VS Code Window)",
+  "command.enableInjection": "Enable the IntelliJ-Style Title Bar",
+  "command.projects": "Recent Projects",
+  "command.branch": "Git Branches and Actions",
+  "command.device": "Select Device",
+  "command.config": "Select Configuration",
+  "command.more": "More Actions (Flutter / Run)",
+  "command.moreToolWindows": "More Tool Windows (IntelliJ Toolbar)",
+  "command.settings": "Settings (IntelliJ Toolbar)",
+  "config.layout": "Window view. Switch it on the fly with the \"Switch View: IntelliJ ↔ Standard VS Code\" command (or ⚙ → Switch to the standard VS Code view).",
+  "config.layout.0": "IntelliJ IDEA–style view: title bar with project, branch and Run; tool window bars; islands.",
+  "config.layout.1": "Standard VS Code view (without the changes of the injected title bar). A status bar button switches back to the IntelliJ view.",
+  "config.autoEnableInjection": "Offer to enable the title bar the first time, update it when the extension updates, and re-enable it automatically after every VS Code update (which removes the injection).",
+  "config.showBranch": "Show the Git branch button.",
+  "config.showDevice": "Show the Flutter device selector.",
+  "config.editorTitleButtons": "Also show the buttons as icons in the editor title bar (not needed with the injected title bar).",
+  "config.syncBranchOperations": "With several repositories open, run branch operations (Checkout, New Branch, Merge, Rebase, Pull, Delete, Update Project) in every repository that has the branch, like IntelliJ (Execute branch operations on all roots).",
+  "config.useMultiGitBranchPopup": "If the MultiGit extension is installed, the title bar branch button opens the MultiGit branches popup (every repository it detects, Smart Checkout with local changes, Align…) instead of its own.",
+  "theme.islandsDarkVsCodeCode": "Islands Dark (VS Code code colors)"
+}

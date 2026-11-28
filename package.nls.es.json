@@ -1,0 +1,23 @@
+{
+  "extension.description": "Interfaz estilo IntelliJ IDEA para VS Code: barra de título con proyecto, rama y Run; columnas de ventanas de herramientas; islas; temas Islands Dark. Cambia entre vista IntelliJ y normal.",
+  "command.toggleLayout": "Cambiar vista: IntelliJ ↔ VS Code normal",
+  "command.disableInjection": "Quitar la barra de título (dejar VS Code como de fábrica)",
+  "command.enableInjection": "Activar la barra de título estilo IntelliJ",
+  "command.projects": "Proyectos recientes",
+  "command.branch": "Ramas y acciones Git",
+  "command.device": "Seleccionar device",
+  "command.config": "Seleccionar configuración",
+  "command.more": "Más acciones (Flutter / Run)",
+  "command.moreToolWindows": "More Tool Windows (IntelliJ Toolbar)",
+  "command.settings": "Ajustes (IntelliJ Toolbar)",
+  "config.layout": "Vista de la ventana. Se cambia en caliente con el comando «Cambiar vista: IntelliJ ↔ VS Code normal» (o ⚙ → Cambiar a la vista normal).",
+  "config.layout.0": "Vista estilo IntelliJ IDEA: barra de título con proyecto, rama y Run; columnas de ventanas; islas.",
+  "config.layout.1": "Vista normal de VS Code (sin los cambios de la barra inyectada). Un botón en la barra de estado vuelve a la vista IntelliJ.",
+  "config.autoEnableInjection": "Ofrecer activar la barra de título la primera vez, actualizarla al actualizar el plugin y reactivarla sola tras cada actualización de VS Code (que borra la inyección).",
+  "config.showBranch": "Mostrar el botón de rama Git.",
+  "config.showDevice": "Mostrar el selector de device Flutter.",
+  "config.editorTitleButtons": "Mostrar también los botones como íconos en la barra del editor (no hace falta si usas titlebar-inject.js).",
+  "config.syncBranchOperations": "Con varios repositorios abiertos, aplicar las operaciones de rama (Checkout, New Branch, Merge, Rebase, Pull, Delete, Update Project) en todos los que tengan la rama, como IntelliJ (Execute branch operations on all roots).",
+  "config.useMultiGitBranchPopup": "Si la extensión MultiGit está instalada, el botón de rama de la barra de título abre el popup de ramas de MultiGit (todos los repositorios que detecta, Smart Checkout con cambios locales, Align…) en lugar del propio.",
+  "theme.islandsDarkVsCodeCode": "Islands Dark (código VS Code)"
+}
